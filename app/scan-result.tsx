@@ -1,197 +1,203 @@
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { styles } from '@/styles/scan-result.styles';
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
+import { ActivityIndicator, Alert, Modal, Pressable, Text, View } from 'react-native';
+import { OpenAIService } from '@/services/openai.service';
+import { StorageService } from '@/services/storage.service';
 
 export default function ScanResultScreen() {
-  const [furnitureType, setFurnitureType] = useState<'table' | 'chair' | null>(null);
-  const [placement, setPlacement] = useState<'indoor' | 'outdoor' | null>(null);
+  const [furnitureType, setFurnitureType] = useState<'Table' | 'Chair' | null>(null);
+  const [placement, setPlacement] = useState<'Indoor' | 'Outdoor' | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
-  const handleContinue = () => {
-    // Navigate to treatment screen
-    router.push('/treatment');
+  const handleContinue = async () => {
+    if (!furnitureType || !placement) {
+      Alert.alert('Missing Information', 'Please select furniture type and placement.');
+      return;
+    }
+
+    console.log('='.repeat(60));
+    console.log('🚀 STARTING FURNITURE ANALYSIS');
+    console.log('='.repeat(60));
+
+    setIsAnalyzing(true);
+
+    try {
+      console.log('📥 Retrieving stored image...');
+      const imageBase64 = await StorageService.getFurnitureImage();
+      
+      if (!imageBase64) {
+        throw new Error('No image found. Please scan again.');
+      }
+
+      console.log('✅ Image retrieved successfully');
+      console.log(`📏 Image size: ${(imageBase64.length / 1024).toFixed(2)} KB`);
+      console.log('');
+      console.log('🔄 Calling OpenAI Service...');
+      console.log('');
+
+      const treatmentData = await OpenAIService.analyzeFurniture(
+        imageBase64,
+        furnitureType,
+        placement
+      );
+
+      console.log('');
+      console.log('💾 Saving treatment data to storage...');
+      await StorageService.saveTreatmentData(treatmentData);
+      console.log('✅ Treatment data saved');
+      
+      console.log('📚 Adding to scan history...');
+      await StorageService.saveToHistory(treatmentData);
+      console.log('✅ Added to history');
+
+      console.log('');
+      console.log('='.repeat(60));
+      console.log('✨ ANALYSIS COMPLETE - Treatment plan ready!');
+      console.log('='.repeat(60));
+      console.log('');
+
+      setIsAnalyzing(false);
+      
+      // Navigate directly to treatment page
+      router.push('/treatment');
+    } catch (error: any) {
+      setIsAnalyzing(false);
+      console.error('');
+      console.error('='.repeat(60));
+      console.error('❌ ANALYSIS FAILED');
+      console.error('='.repeat(60));
+      console.error('Error details:', error);
+      console.error('');
+      
+      Alert.alert(
+        'Analysis Failed',
+        error.message || 'Failed to analyze furniture. Please try again.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Retry', onPress: handleContinue },
+        ]
+      );
+    }
   };
 
   return (
-    <View style={styles.container}>
-      <StatusBar style="dark" />
-      
-      {/* Back Button */}
-      <Pressable style={styles.backButton} onPress={() => router.back()}>
-        <Ionicons name="arrow-back" size={24} color="#000000" />
-      </Pressable>
+    <Modal
+      visible={true}
+      transparent
+      animationType="fade"
+      onRequestClose={() => router.back()}
+    >
+      <View style={styles.modalOverlay}>
+        <View style={styles.detailsModal}>
+          <StatusBar style="dark" />
+          
+          <Pressable style={styles.closeButton} onPress={() => router.back()}>
+            <Ionicons name="close" size={24} color="#666666" />
+          </Pressable>
 
-      {/* Main Card */}
-      <View style={styles.card}>
-        {/* Header */}
-        <View style={styles.header}>
-          <Ionicons name="alert-circle-outline" size={24} color="#333333" />
-          <Text style={styles.headerTitle}>Defect Detected</Text>
-        </View>
-
-        {/* Defect Info */}
-        <View style={styles.defectBox}>
-          <Text style={styles.defectTitle}>Crack Detected</Text>
-          <Text style={styles.defectDescription}>Moderate crack was found on the surface.</Text>
-        </View>
-
-        {/* Furniture Type */}
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Type of furniture:</Text>
-          <View style={styles.optionsRow}>
-            <Pressable 
-              style={[
-                styles.optionButton, 
-                furnitureType === 'table' && styles.optionButtonActive
-              ]}
-              onPress={() => setFurnitureType('table')}
-            >
-              <Ionicons name="grid-outline" size={24} color="#333333" />
-              <Text style={styles.optionText}>Table</Text>
-            </Pressable>
-
-            <Pressable 
-              style={[
-                styles.optionButton, 
-                furnitureType === 'chair' && styles.optionButtonActive
-              ]}
-              onPress={() => setFurnitureType('chair')}
-            >
-              <Ionicons name="easel-outline" size={24} color="#333333" />
-              <Text style={styles.optionText}>Chair</Text>
-            </Pressable>
+          <View style={styles.detailsHeader}>
+            <View style={styles.detailsIcon}>
+              <Ionicons name="information-circle" size={32} color="#5D4E37" />
+            </View>
+            <Text style={styles.detailsTitle}>Please Select Furniture Details</Text>
           </View>
-        </View>
 
-        {/* Placement */}
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>Where is this furniture usually placed?</Text>
-          <View style={styles.optionsRow}>
-            <Pressable 
-              style={[
-                styles.optionButton, 
-                placement === 'indoor' && styles.optionButtonActive
-              ]}
-              onPress={() => setPlacement('indoor')}
-            >
-              <Ionicons name="home-outline" size={24} color="#333333" />
-              <Text style={styles.optionText}>Indoor</Text>
-            </Pressable>
-
-            <Pressable 
-              style={[
-                styles.optionButton, 
-                placement === 'outdoor' && styles.optionButtonActive
-              ]}
-              onPress={() => setPlacement('outdoor')}
-            >
-              <Ionicons name="leaf-outline" size={24} color="#333333" />
-              <Text style={styles.optionText}>Outdoor</Text>
-            </Pressable>
+          <View style={styles.defectInfo}>
+            <Text style={styles.defectDescription}>
+              Help us provide accurate treatment recommendations by selecting your furniture type and placement.
+            </Text>
           </View>
-        </View>
 
-        {/* Continue Button */}
-        <Pressable style={styles.continueButton} onPress={handleContinue}>
-          <Text style={styles.continueButtonText}>Continue</Text>
-        </Pressable>
+          <View style={styles.formSection}>
+            <Text style={styles.formLabel}>Type of furniture:</Text>
+            <View style={styles.optionGrid}>
+              <Pressable
+                style={[
+                  styles.optionButton,
+                  furnitureType === 'Table' && styles.optionSelected
+                ]}
+                onPress={() => setFurnitureType('Table')}
+              >
+                <Ionicons name="grid-outline" size={32} color="#5D4E37" />
+                <Text style={styles.optionText}>Table</Text>
+              </Pressable>
+
+              <Pressable
+                style={[
+                  styles.optionButton,
+                  furnitureType === 'Chair' && styles.optionSelected
+                ]}
+                onPress={() => setFurnitureType('Chair')}
+              >
+                <Ionicons name="easel-outline" size={32} color="#5D4E37" />
+                <Text style={styles.optionText}>Chair</Text>
+              </Pressable>
+            </View>
+          </View>
+
+          <View style={styles.formSection}>
+            <Text style={styles.formLabel}>Where is this furniture usually placed?</Text>
+            <View style={styles.optionGrid}>
+              <Pressable
+                style={[
+                  styles.optionButton,
+                  placement === 'Indoor' && styles.optionSelected
+                ]}
+                onPress={() => setPlacement('Indoor')}
+              >
+                <Ionicons name="home-outline" size={32} color="#5D4E37" />
+                <Text style={styles.optionText}>Indoor</Text>
+              </Pressable>
+
+              <Pressable
+                style={[
+                  styles.optionButton,
+                  placement === 'Outdoor' && styles.optionSelected
+                ]}
+                onPress={() => setPlacement('Outdoor')}
+              >
+                <Ionicons name="leaf-outline" size={32} color="#5D4E37" />
+                <Text style={styles.optionText}>Outdoor</Text>
+              </Pressable>
+            </View>
+          </View>
+
+          <Pressable
+            style={[
+              styles.continueButton,
+              (!furnitureType || !placement) && styles.continueButtonDisabled
+            ]}
+            onPress={handleContinue}
+            disabled={!furnitureType || !placement || isAnalyzing}
+          >
+            <Text style={styles.continueButtonText}>
+              {isAnalyzing ? 'Analyzing...' : 'Continue'}
+            </Text>
+          </Pressable>
+        </View>
       </View>
-    </View>
+
+      {isAnalyzing && (
+        <View style={styles.analyzingOverlay}>
+          <View style={styles.analyzingModal}>
+            <Pressable style={styles.closeButton} onPress={() => setIsAnalyzing(false)}>
+              <Ionicons name="close" size={24} color="#666666" />
+            </Pressable>
+
+            <View style={styles.analyzingIcon}>
+              <ActivityIndicator size="large" color="#5D4E37" />
+            </View>
+
+            <Text style={styles.analyzingTitle}>AI is analyzing your image</Text>
+            <Text style={styles.analyzingText}>
+              Please wait while we process your furniture image...
+            </Text>
+          </View>
+        </View>
+      )}
+    </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#FAF9F6',
-    paddingTop: 60,
-    paddingHorizontal: 24,
-  },
-  backButton: {
-    marginBottom: 20,
-  },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: '#E5E5E5',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginBottom: 20,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#000000',
-  },
-  defectBox: {
-    backgroundColor: '#F5F5F5',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 24,
-    borderWidth: 1,
-    borderColor: '#E5E5E5',
-  },
-  defectTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#000000',
-    marginBottom: 4,
-  },
-  defectDescription: {
-    fontSize: 14,
-    color: '#666666',
-  },
-  section: {
-    marginBottom: 24,
-  },
-  sectionLabel: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#000000',
-    marginBottom: 12,
-  },
-  optionsRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  optionButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    paddingVertical: 16,
-    gap: 8,
-    borderWidth: 1,
-    borderColor: '#E5E5E5',
-  },
-  optionButtonActive: {
-    backgroundColor: '#F5F5F5',
-    borderColor: '#6B5744',
-    borderWidth: 2,
-  },
-  optionText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#333333',
-  },
-  continueButton: {
-    backgroundColor: '#6B5744',
-    paddingVertical: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  continueButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-});

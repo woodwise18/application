@@ -1,7 +1,8 @@
-import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import { styles } from '@/styles/scanning.styles';
+import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { router } from 'expo-router';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 export default function ScanningScreen() {
   useEffect(() => {
@@ -24,21 +25,3 @@ export default function ScanningScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#FAF9F6',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  content: {
-    alignItems: 'center',
-    gap: 20,
-  },
-  text: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#333333',
-  },
-});

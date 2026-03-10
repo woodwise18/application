@@ -1,15 +1,27 @@
-import { View, Text, StyleSheet, Pressable, Alert, Image, ScrollView } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
+import { styles } from '@/styles/scan.styles';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import * as FileSystem from 'expo-file-system';
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
+import { 
+  Alert, 
+  Image, 
+  TouchableOpacity, 
+  ScrollView, 
+  Text, 
+  View,
+  ActivityIndicator 
+} from 'react-native';
+import { StorageService } from '@/services/storage.service';
+import { OpenAIService } from '@/services/openai.service';
 
 export default function ScanScreen() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   const handleTakePhoto = async () => {
-    // Request camera permissions
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
     
     if (status !== 'granted') {
@@ -17,7 +29,6 @@ export default function ScanScreen() {
       return;
     }
 
-    // Launch camera
     const result = await ImagePicker.launchCameraAsync({
       allowsEditing: false,
       quality: 1,
@@ -29,7 +40,6 @@ export default function ScanScreen() {
   };
 
   const handleUploadPhoto = async () => {
-    // Request media library permissions
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     
     if (status !== 'granted') {
@@ -37,7 +47,6 @@ export default function ScanScreen() {
       return;
     }
 
-    // Launch image picker
     const result = await ImagePicker.launchImageLibraryAsync({
       allowsEditing: false,
       quality: 1,
@@ -48,229 +57,128 @@ export default function ScanScreen() {
     }
   };
 
-  const handleScanImage = () => {
-    if (selectedImage) {
-      router.push('/scanning');
+  const handleAnalyzeImage = async () => {
+    if (!selectedImage) {
+      Alert.alert('No Image', 'Please select an image first.');
+      return;
     }
+
+    setIsAnalyzing(true);
+
+    try {
+      // Convert image to base64
+      const base64 = await FileSystem.readAsStringAsync(selectedImage, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+      
+      const imageBase64 = `data:image/jpeg;base64,${base64}`;
+
+      // Detect if image contains wood
+      console.log('🔍 Checking if image contains wood...');
+      const isWood = await OpenAIService.detectWood(imageBase64);
+
+      if (!isWood) {
+        setIsAnalyzing(false);
+        Alert.alert(
+          'Not Wood Detected',
+          'The image is not identified as wood. Please select or capture another image that has wood for treatment recommendation.',
+          [{ text: 'OK', onPress: () => setSelectedImage(null) }]
+        );
+        return;
+      }
+
+      // Save image and proceed to furniture details
+      await StorageService.saveFurnitureImage(imageBase64);
+      setIsAnalyzing(false);
+      
+      // Go directly to furniture details selection
+      router.push('/scan-result');
+    } catch (error) {
+      console.error('Error processing image:', error);
+      setIsAnalyzing(false);
+      Alert.alert('Error', 'Failed to process image. Please try again.');
+    }
+  };
+
+  const handleChangeImage = () => {
+    setSelectedImage(null);
   };
 
   return (
     <View style={styles.container}>
       <StatusBar style="dark" />
       
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Scan</Text>
+      </View>
+      
       <ScrollView 
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-        bounces={false}
       >
-      
-      {/* Main Card */}
-      <View style={styles.card}>
-        <Text style={styles.title}>Scan Your Furniture</Text>
-        <Text style={styles.description}>
-          Upload a clear photo of your wooden chair or table to detect defects like mold, cracks, and scratches.
-        </Text>
+        <View style={styles.card}>
+          <Text style={styles.title}>Scan Your Furniture</Text>
+          <Text style={styles.description}>
+            Upload a clear photo of your wooden chair or table to detect
+            defects like mold, cracks, and scratches.
+          </Text>
 
-        {/* Image Preview or Action Buttons */}
-        {selectedImage ? (
-          <View style={styles.imagePreviewContainer}>
-            <Image source={{ uri: selectedImage }} style={styles.imagePreview} />
-            <View style={styles.imageActions}>
-              <Pressable 
-                style={styles.changeImageButton}
-                onPress={() => setSelectedImage(null)}
+          {selectedImage ? (
+            <View>
+              <View style={styles.previewContainer}>
+                <Image source={{ uri: selectedImage }} style={styles.preview} />
+              </View>
+              
+              <View style={styles.actionButtons}>
+                <TouchableOpacity 
+                  style={styles.changeImageButton}
+                  onPress={handleChangeImage}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name="refresh-outline" size={20} color="#2C2C2C" />
+                  <Text style={styles.changeImageText}>Change Image</Text>
+                </TouchableOpacity>
+                
+                <TouchableOpacity 
+                  style={styles.analyzeButton}
+                  onPress={handleAnalyzeImage}
+                  activeOpacity={0.7}
+                  disabled={isAnalyzing}
+                >
+                  {isAnalyzing ? (
+                    <ActivityIndicator color="#FFFFFF" />
+                  ) : (
+                    <>
+                      <Ionicons name="scan-outline" size={20} color="#FFFFFF" />
+                      <Text style={styles.analyzeButtonText}>Analyze Image</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          ) : (
+            <View style={styles.buttonGroup}>
+              <TouchableOpacity 
+                style={styles.uploadButton} 
+                onPress={handleUploadPhoto}
+                activeOpacity={0.7}
               >
-                <Ionicons name="close-circle" size={20} color="#666666" />
-                <Text style={styles.changeImageText}>Change Image</Text>
-              </Pressable>
-              <Pressable 
-                style={styles.scanButton}
-                onPress={handleScanImage}
+                <Ionicons name="cloud-upload-outline" size={20} color="#2C2C2C" />
+                <Text style={styles.uploadButtonText}>Upload Photo</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity 
+                style={styles.captureButton} 
+                onPress={handleTakePhoto}
+                activeOpacity={0.7}
               >
-                <Text style={styles.scanButtonText}>Scan Now</Text>
-              </Pressable>
+                <Ionicons name="camera-outline" size={20} color="#2C2C2C" />
+                <Text style={styles.captureButtonText}>Capture Photo</Text>
+              </TouchableOpacity>
             </View>
-          </View>
-        ) : (
-          <View style={styles.buttonContainer}>
-            <Pressable style={styles.actionButton} onPress={handleTakePhoto}>
-              <Ionicons name="camera-outline" size={24} color="#333333" />
-              <Text style={styles.actionButtonText}>Take Photo</Text>
-            </Pressable>
-
-            <Pressable style={styles.actionButton} onPress={handleUploadPhoto}>
-              <Ionicons name="cloud-upload-outline" size={24} color="#333333" />
-              <Text style={styles.actionButtonText}>Upload Photo</Text>
-            </Pressable>
-          </View>
-        )}
-      </View>
-
-      {/* Tips Section */}
-      {!selectedImage && (
-        <View style={styles.tipsContainer}>
-          <View style={styles.tipsHeader}>
-            <Ionicons name="information-circle-outline" size={24} color="#333333" />
-            <Text style={styles.tipsTitle}>Tips for best results:</Text>
-          </View>
-          
-          <View style={styles.tipsList}>
-            <View style={styles.tipItem}>
-              <Text style={styles.bullet}>•</Text>
-              <Text style={styles.tipText}>Use good lighting</Text>
-            </View>
-            <View style={styles.tipItem}>
-              <Text style={styles.bullet}>•</Text>
-              <Text style={styles.tipText}>Focus on the defect area</Text>
-            </View>
-            <View style={styles.tipItem}>
-              <Text style={styles.bullet}>•</Text>
-              <Text style={styles.tipText}>Keep the camera steady</Text>
-            </View>
-          </View>
+          )}
         </View>
-      )}
       </ScrollView>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#FAF9F6',
-  },
-  header: {
-    paddingTop: 60,
-    paddingHorizontal: 24,
-    paddingBottom: 20,
-  },
-  headerTitle: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: '#000000',
-  },
-  scrollContent: {
-    paddingTop: 100,
-    paddingHorizontal: 24,
-    paddingBottom: 90,
-  },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 24,
-    marginBottom: 32,
-    borderWidth: 1,
-    borderColor: '#E5E5E5',
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#000000',
-    marginBottom: 12,
-    textAlign: 'center',
-  },
-  description: {
-    fontSize: 14,
-    color: '#666666',
-    textAlign: 'center',
-    lineHeight: 20,
-    marginBottom: 24,
-  },
-  buttonContainer: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  actionButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#F5F5F5',
-    borderRadius: 12,
-    paddingVertical: 16,
-    gap: 8,
-    borderWidth: 1,
-    borderColor: '#E5E5E5',
-  },
-  actionButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#333333',
-  },
-  imagePreviewContainer: {
-    gap: 16,
-  },
-  imagePreview: {
-    width: '100%',
-    height: 200,
-    borderRadius: 12,
-    backgroundColor: '#F5F5F5',
-  },
-  imageActions: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  changeImageButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#F5F5F5',
-    borderRadius: 12,
-    paddingVertical: 14,
-    gap: 6,
-    borderWidth: 1,
-    borderColor: '#E5E5E5',
-  },
-  changeImageText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#666666',
-  },
-  scanButton: {
-    flex: 1,
-    backgroundColor: '#6B5744',
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  scanButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#FFFFFF',
-  },
-  tipsContainer: {
-    paddingHorizontal: 8,
-  },
-  tipsHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 16,
-  },
-  tipsTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#333333',
-  },
-  tipsList: {
-    gap: 8,
-  },
-  tipItem: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-  },
-  bullet: {
-    fontSize: 16,
-    color: '#666666',
-  },
-  tipText: {
-    fontSize: 14,
-    color: '#666666',
-    flex: 1,
-  },
-});

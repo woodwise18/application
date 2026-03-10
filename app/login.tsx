@@ -1,11 +1,19 @@
-import { View, Text, StyleSheet, TextInput, Pressable } from 'react-native';
+import { styles } from '@/styles/login.styles';
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 export default function LoginScreen() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+
+  const handleLogin = () => {
+    // Navigate to home screen without authentication
+    router.replace('/(tabs)');
+  };
 
   return (
     <View style={styles.container}>
@@ -32,6 +40,8 @@ export default function LoginScreen() {
         placeholderTextColor="#C4C4C4"
         keyboardType="email-address"
         autoCapitalize="none"
+        value={email}
+        onChangeText={setEmail}
       />
 
       <View style={styles.passwordContainer}>
@@ -40,6 +50,8 @@ export default function LoginScreen() {
           placeholder="Enter password"
           placeholderTextColor="#C4C4C4"
           secureTextEntry={!showPassword}
+          value={password}
+          onChangeText={setPassword}
         />
         <Pressable 
           style={styles.eyeIcon}
@@ -59,89 +71,26 @@ export default function LoginScreen() {
       </Pressable>
 
       {/* Login Button */}
-      <Pressable style={styles.button} onPress={() => router.replace('/(tabs)')}>
+      <Pressable 
+        style={styles.button} 
+        onPress={handleLogin}
+      >
         <Text style={styles.buttonText}>Log In</Text>
+      </Pressable>
+
+      {/* Divider */}
+      <View style={styles.dividerContainer}>
+        <View style={styles.divider} />
+        <Text style={styles.dividerText}>or</Text>
+        <View style={styles.divider} />
+      </View>
+
+      {/* Sign Up Link */}
+      <Pressable onPress={() => router.push('/signup')}>
+        <Text style={styles.signupText}>
+          Don't have an account? <Text style={styles.signupLink}>Sign Up</Text>
+        </Text>
       </Pressable>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#FAF9F6',
-    paddingHorizontal: 24,
-    paddingTop: 60,
-  },
-  backButton: {
-    marginBottom: 40,
-  },
-  logoContainer: {
-    alignItems: 'center',
-    marginBottom: 40,
-  },
-  logoText: {
-    fontSize: 40,
-    fontWeight: '600',
-    color: '#6B5744',
-    letterSpacing: 3,
-  },
-  logoSubtext: {
-    fontSize: 36,
-    fontStyle: 'italic',
-    color: '#8B7355',
-    marginTop: -8,
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: '700',
-    color: '#6B5744',
-    marginBottom: 32,
-  },
-  input: {
-    backgroundColor: '#F0F0F0',
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    fontSize: 16,
-    marginBottom: 16,
-    color: '#000000',
-  },
-  passwordContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F0F0F0',
-    borderRadius: 12,
-    marginBottom: 8,
-  },
-  passwordInput: {
-    flex: 1,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    fontSize: 16,
-    color: '#000000',
-  },
-  eyeIcon: {
-    paddingHorizontal: 16,
-  },
-  forgotPassword: {
-    alignSelf: 'flex-end',
-    marginBottom: 32,
-  },
-  forgotPasswordText: {
-    color: '#6B5744',
-    fontSize: 14,
-    textDecorationLine: 'underline',
-  },
-  button: {
-    backgroundColor: '#6B5744',
-    paddingVertical: 18,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  buttonText: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '600',
-  },
-});
