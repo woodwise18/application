@@ -1,5 +1,5 @@
 // OpenAI Configuration
-export const OPENAI_API_KEY = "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";
+export const OPENAI_API_KEY = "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";
 
 // API Configuration
 export const API_CONFIG = {

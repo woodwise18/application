@@ -1,6 +1,6 @@
 // Firebase configuration and initialization for React Native
-import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
-import { initializeAuth, getReactNativePersistence, Auth } from 'firebase/auth';
+import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
+import { getAuth, initializeAuth, getReactNativePersistence, Auth } from 'firebase/auth';
 import { getFirestore, Firestore } from 'firebase/firestore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -19,18 +19,30 @@ let app: FirebaseApp;
 let auth: Auth;
 let db: Firestore;
 
-if (!getApps().length) {
-  app = initializeApp(firebaseConfig);
-  // Use React Native persistence with AsyncStorage
-  auth = initializeAuth(app, {
-    persistence: getReactNativePersistence(AsyncStorage)
-  });
-  db = getFirestore(app);
-} else {
-  app = getApps()[0];
-  // Get existing auth instance
-  const { getAuth } = require('firebase/auth');
-  auth = getAuth(app);
+try {
+  if (!getApps().length) {
+    app = initializeApp(firebaseConfig);
+    // Use React Native persistence with AsyncStorage
+    auth = initializeAuth(app, {
+      persistence: getReactNativePersistence(AsyncStorage)
+    });
+    db = getFirestore(app);
+  } else {
+    app = getApp();
+    auth = getAuth(app);
+    db = getFirestore(app);
+  }
+} catch (error) {
+  console.error('Firebase initialization error:', error);
+  // Fallback initialization
+  app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+  try {
+    auth = getAuth(app);
+  } catch {
+    auth = initializeAuth(app, {
+      persistence: getReactNativePersistence(AsyncStorage)
+    });
+  }
   db = getFirestore(app);
 }
 

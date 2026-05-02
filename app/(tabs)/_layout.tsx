@@ -8,7 +8,7 @@ export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: '#000000',
+        tabBarActiveTintColor: '#5D4E37',
         tabBarInactiveTintColor: '#999999',
         headerShown: false,
         tabBarButton: HapticTab,
@@ -17,10 +17,14 @@ export default function TabLayout() {
           bottom: 0,
           left: 0,
           right: 0,
-          backgroundColor: '#FAF9F6',
-          borderTopWidth: 0,
-          elevation: 0,
-          shadowOpacity: 0,
+          backgroundColor: '#FFFFFF',
+          borderTopWidth: 1,
+          borderTopColor: '#E5E5E5',
+          elevation: 8,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: -2 },
+          shadowOpacity: 0.05,
+          shadowRadius: 8,
           height: 70,
           paddingBottom: 10,
           paddingTop: 10,
@@ -30,7 +34,7 @@ export default function TabLayout() {
           fontWeight: '500',
         },
         sceneStyle: {
-          backgroundColor: '#FAF9F6',
+          backgroundColor: '#FFF7EC',
         },
       }}>
       <Tabs.Screen

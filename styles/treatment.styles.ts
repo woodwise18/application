@@ -3,210 +3,292 @@ import { StyleSheet } from 'react-native';
 export const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FAF9F6',
+    backgroundColor: '#F5F1E8',
   },
-  headerContainer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    paddingTop: 60,
-    paddingHorizontal: 24,
-    paddingBottom: 10,
-    backgroundColor: '#FAF9F6',
-    zIndex: 10,
+  header: {
+    backgroundColor: '#3D2817',
+    paddingTop: 50,
+    paddingBottom: 16,
+    paddingHorizontal: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   backButton: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
+    padding: 4,
   },
-  scrollContent: {
-    paddingTop: 110,
-    paddingHorizontal: 24,
-    paddingBottom: 40,
-  },
-  headerCard: {
-    flexDirection: 'row',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: '#E5E5E5',
-    gap: 12,
-  },
-  headerIcon: {
-    width: 24,
-    height: 24,
-  },
-  headerContent: {
-    flex: 1,
-  },
-  headerTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#000000',
-    marginBottom: 4,
-  },
-  headerSubtitle: {
-    fontSize: 12,
-    color: '#666666',
-    lineHeight: 18,
-  },
-  section: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#E5E5E5',
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#000000',
-  },
-  nestedSections: {
-    marginTop: 12,
-    gap: 8,
-  },
-  nestedSection: {
-    backgroundColor: '#F8F8F8',
-    borderRadius: 8,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: '#E5E5E5',
-  },
-  nestedSectionTitle: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#333333',
-  },
-  progressContainer: {
-    marginBottom: 16,
-  },
-  progressLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#333333',
-    marginBottom: 8,
-  },
-  progressBarContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  progressBarBackground: {
-    flex: 1,
-    height: 24,
-    backgroundColor: '#F0F0F0',
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: '#D0D0D0',
-    overflow: 'hidden',
-  },
-  progressBarFill: {
-    height: '100%',
-    backgroundColor: '#333333',
-  },
-  progressText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#333333',
-    minWidth: 40,
-  },
-  taskItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 12,
-    marginBottom: 8,
-  },
-  taskLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#333333',
-  },
-  sectionContent: {
-    marginTop: 12,
-    gap: 8,
-  },
-  subheading: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#333333',
-    marginTop: 8,
-    marginBottom: 4,
-  },
-  bulletPoint: {
-    fontSize: 12,
-    color: '#666666',
-    lineHeight: 18,
-  },
-  stepDescription: {
-    fontSize: 12,
-    color: '#666666',
-    lineHeight: 18,
-    marginBottom: 8,
-  },
-  checkboxContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginTop: 8,
-    marginBottom: 24,
-  },
-  checkboxText: {
-    fontSize: 14,
-    color: '#333333',
-  },
-  actionButtons: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 8,
-  },
-  saveButton: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#5D4E37',
-    paddingVertical: 16,
-    borderRadius: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  saveButtonText: {
+  backButtonText: {
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
   },
-  doneButton: {
+  headerTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '700',
     flex: 1,
+    textAlign: 'center',
+    marginHorizontal: 16,
+  },
+  saveButton: {
+    padding: 4,
+  },
+  scrollContent: {
+    padding: 20,
+    paddingBottom: 40,
+  },
+  
+  // Image and Details Section
+  imageSection: {
+    marginBottom: 20,
+  },
+  furnitureImage: {
+    width: '100%',
+    height: 250,
+    borderRadius: 12,
+    marginBottom: 16,
+  },
+  detailsCard: {
+    backgroundColor: '#FFF8E7',
+    borderRadius: 12,
+    padding: 16,
+  },
+  defectBadge: {
+    backgroundColor: '#5D4E37',
+    alignSelf: 'flex-start',
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    marginBottom: 12,
+  },
+  defectBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  detailRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 8,
+    marginBottom: 12,
+  },
+  detailText: {
+    fontSize: 14,
+    color: '#2C2C2C',
+    fontWeight: '600',
+  },
+  defectDescription: {
+    fontSize: 14,
+    color: '#666666',
+    lineHeight: 20,
+  },
+  
+  // Section Styles
+  section: {
     backgroundColor: '#FFFFFF',
-    paddingVertical: 16,
-    borderRadius: 10,
-    borderWidth: 2,
-    borderColor: '#5D4E37',
+    borderRadius: 12,
+    padding: 20,
+    marginBottom: 16,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
-    elevation: 3,
+    elevation: 2,
+  },
+  sectionHeader: {
+    marginBottom: 16,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#2C2C2C',
+  },
+  
+  // Materials Grid
+  materialsGrid: {
+    gap: 12,
+  },
+  materialCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F5F1E8',
+    padding: 16,
+    borderRadius: 12,
+    gap: 12,
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  materialCardChecked: {
+    backgroundColor: '#FFF8E7',
+    borderColor: '#5D4E37',
+  },
+  materialInfo: {
+    flex: 1,
+  },
+  materialName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#2C2C2C',
+    marginBottom: 2,
+  },
+  materialQuantity: {
+    fontSize: 12,
+    color: '#666666',
+  },
+  
+  // DIY Solutions
+  diyToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#F5F1E8',
+    padding: 16,
+    borderRadius: 12,
+    marginTop: 12,
+  },
+  diyToggleText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#2C2C2C',
+  },
+  diyContent: {
+    marginTop: 12,
+    gap: 12,
+  },
+  recipeCard: {
+    backgroundColor: '#FFF8E7',
+    padding: 16,
+    borderRadius: 12,
+  },
+  recipeTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#2C2C2C',
+    marginBottom: 12,
+  },
+  recipeSubtitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#5D4E37',
+    marginTop: 12,
+    marginBottom: 8,
+  },
+  recipeItem: {
+    fontSize: 14,
+    color: '#666666',
+    lineHeight: 20,
+    marginBottom: 4,
+  },
+  
+  // Progress Section
+  progressSection: {
+    marginBottom: 20,
+  },
+  progressBar: {
+    height: 8,
+    backgroundColor: '#E8DCC4',
+    borderRadius: 4,
+    overflow: 'hidden',
+    marginBottom: 8,
+  },
+  progressFill: {
+    height: '100%',
+    backgroundColor: '#5D4E37',
+    borderRadius: 4,
+  },
+  progressText: {
+    fontSize: 12,
+    color: '#666666',
+    textAlign: 'center',
+  },
+  
+  // Step Cards
+  stepCard: {
+    flexDirection: 'row',
+    backgroundColor: '#F5F1E8',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 12,
+    gap: 12,
+  },
+  stepNumber: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#5D4E37',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  stepNumberText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  stepContent: {
+    flex: 1,
+    flexShrink: 1,
+  },
+  stepTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#2C2C2C',
+    marginBottom: 8,
+  },
+  stepDescription: {
+    fontSize: 14,
+    color: '#666666',
+    lineHeight: 20,
+    marginBottom: 12,
+  },
+  taskItem: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 10,
+    paddingRight: 4,
+  },
+  taskText: {
+    flex: 1,
+    fontSize: 14,
+    color: '#2C2C2C',
+    lineHeight: 20,
+    flexShrink: 1,
+  },
+  
+  // Done Button
+  doneButton: {
+    backgroundColor: '#5D4E37',
+    paddingVertical: 16,
+    borderRadius: 12,
+    alignItems: 'center',
+    marginTop: 8,
   },
   doneButtonText: {
-    color: '#5D4E37',
+    color: '#FFFFFF',
     fontSize: 16,
+    fontWeight: '700',
+  },
+  
+  // Saving Modal
+  savingOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  savingModal: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 32,
+    alignItems: 'center',
+    minWidth: 200,
+  },
+  savingText: {
+    marginTop: 16,
+    fontSize: 16,
+    color: '#2C2C2C',
     fontWeight: '600',
   },
 });

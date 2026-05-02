@@ -1,11 +1,11 @@
+import { OpenAIService } from '@/services/openai.service';
+import { StorageService } from '@/services/storage.service';
 import { styles } from '@/styles/scan-result.styles';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Pressable, Text, View } from 'react-native';
-import { OpenAIService } from '@/services/openai.service';
-import { StorageService } from '@/services/storage.service';
 
 export default function ScanResultScreen() {
   const [furnitureType, setFurnitureType] = useState<'Table' | 'Chair' | null>(null);
@@ -61,8 +61,10 @@ export default function ScanResultScreen() {
 
       setIsAnalyzing(false);
       
-      // Navigate directly to treatment page
-      router.push('/treatment');
+      // Navigate to treatment screen
+      setTimeout(() => {
+        router.push('/treatment');
+      }, 100);
     } catch (error: any) {
       setIsAnalyzing(false);
       console.error('');
