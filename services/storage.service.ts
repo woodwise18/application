@@ -1,4 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
+import * as FileSystem from 'expo-file-system';
+import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { TreatmentData } from './openai.service';
 
 const TREATMENT_DATA_KEY = 'treatment_data';
@@ -17,6 +19,48 @@ export interface ScanHistoryItem {
 }
 
 export class StorageService {
+  /**
+   * Compress image to reduce size for Firestore storage
+   * Compresses to under 800KB to stay within Firestore 1MB document limit
+   */
+  static async compressImage(imageBase64: string): Promise<string> {
+    try {
+      // Remove data URI prefix if present
+      const base64Data = imageBase64.includes(',') 
+        ? imageBase64.split(',')[1] 
+        : imageBase64;
+
+      // Write to temp file
+      const tempPath = `${FileSystem.cacheDirectory}temp_compress.jpg`;
+      await FileSystem.writeAsStringAsync(tempPath, base64Data, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+
+      // Compress using expo-image-manipulator
+      // Start with 1920px max dimension and 0.7 quality
+      const compressed = await manipulateAsync(
+        tempPath,
+        [{ resize: { width: 1920 } }], // Resize to max 1920px width
+        { compress: 0.7, format: SaveFormat.JPEG }
+      );
+
+      // Read compressed image as base64
+      const compressedBase64 = await FileSystem.readAsStringAsync(compressed.uri, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+
+      // Clean up temp files
+      await FileSystem.deleteAsync(tempPath, { idempotent: true });
+      await FileSystem.deleteAsync(compressed.uri, { idempotent: true });
+
+      // Return with data URI prefix
+      return `data:image/jpeg;base64,${compressedBase64}`;
+    } catch (error) {
+      console.error('Error compressing image:', error);
+      // Return original if compression fails
+      return imageBase64;
+    }
+  }
   // Save treatment data
   static async saveTreatmentData(data: TreatmentData): Promise<void> {
     try {

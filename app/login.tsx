@@ -3,16 +3,33 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View, Alert, ActivityIndicator } from 'react-native';
+import { signIn } from '@/services/auth.service';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = () => {
-    // Navigate to home screen without authentication
-    router.replace('/(tabs)');
+  const handleLogin = async () => {
+    if (!email || !password) {
+      Alert.alert('Error', 'Please enter both email and password');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await signIn(email, password);
+      // Navigate to home screen after successful login
+      router.replace('/(tabs)');
+    } catch (error: any) {
+      // Show user-friendly error message
+      const errorMessage = error.message || 'Invalid email or password. Please try again.';
+      Alert.alert('Login Failed', errorMessage);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -72,10 +89,15 @@ export default function LoginScreen() {
 
       {/* Login Button */}
       <Pressable 
-        style={styles.button} 
+        style={[styles.button, loading && { opacity: 0.7 }]} 
         onPress={handleLogin}
+        disabled={loading}
       >
-        <Text style={styles.buttonText}>Log In</Text>
+        {loading ? (
+          <ActivityIndicator color="#FFFFFF" />
+        ) : (
+          <Text style={styles.buttonText}>Log In</Text>
+        )}
       </Pressable>
 
       {/* Divider */}

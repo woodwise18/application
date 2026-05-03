@@ -3,7 +3,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, Text, View, Alert, Modal, TextInput, TouchableWithoutFeedback } from 'react-native';
+import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, Text, TextInput, TouchableWithoutFeedback, View } from 'react-native';
+
+// Import Firebase properly (COMPAT API)
+import { auth, db } from '@/lib/firebase';
 
 interface SavedTreatment {
   id: string;
@@ -40,13 +43,9 @@ export default function HomeScreen() {
     try {
       setLoading(true);
       
-      // Try to load from Firebase
+      // Load from Firebase using COMPAT API
       try {
-        const { auth, db } = await import('@/lib/firebase');
-        const { collection, query, where, orderBy, getDocs, limit } = await import('firebase/firestore');
-        const { onAuthStateChanged } = await import('firebase/auth');
-        
-        onAuthStateChanged(auth, async (user: any) => {
+        auth.onAuthStateChanged(async (user: any) => {
           if (user) {
             setCurrentUserId(user.uid);
             if (user.displayName) {
@@ -55,15 +54,10 @@ export default function HomeScreen() {
             }
             
             try {
-              const treatmentsRef = collection(db, 'treatments');
-              const q = query(
-                treatmentsRef,
-                where('userId', '==', user.uid),
-                orderBy('date', 'desc'),
-                limit(5)
-              );
-              
-              const querySnapshot = await getDocs(q);
+              const querySnapshot = await db.collection('treatments')
+                .where('userId', '==', user.uid)
+                .orderBy('date', 'desc')
+                .get();
               
               const loadedTreatments: SavedTreatment[] = [];
               querySnapshot.forEach((doc: any) => {
@@ -116,11 +110,7 @@ export default function HomeScreen() {
     }
 
     try {
-      const { db } = await import('@/lib/firebase');
-      const { doc, updateDoc } = await import('firebase/firestore');
-      
-      const treatmentDoc = doc(db, 'treatments', renameTargetId);
-      await updateDoc(treatmentDoc, {
+      await db.collection('treatments').doc(renameTargetId).update({
         title: renameValue
       });
 
@@ -148,11 +138,7 @@ export default function HomeScreen() {
     if (!currentUserId || !deleteTargetId) return;
     
     try {
-      const { db } = await import('@/lib/firebase');
-      const { doc, deleteDoc } = await import('firebase/firestore');
-      
-      const treatmentDoc = doc(db, 'treatments', deleteTargetId);
-      await deleteDoc(treatmentDoc);
+      await db.collection('treatments').doc(deleteTargetId).delete();
 
       // Update local state
       const updatedTreatments = treatments.filter((t) => t.id !== deleteTargetId);
@@ -167,17 +153,11 @@ export default function HomeScreen() {
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    const dateStr = date.toLocaleDateString('en-US', {
+    return date.toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
       year: 'numeric'
     });
-    const timeStr = date.toLocaleTimeString('en-US', {
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true
-    });
-    return `${dateStr} at ${timeStr}`;
   };
 
   const getFurnitureIcon = (type: string) => {
@@ -188,12 +168,6 @@ export default function HomeScreen() {
     <View style={styles.container}>
       <StatusBar style="dark" />
       
-      {/* Logo */}
-      <View style={styles.header}>
-        <Text style={styles.logoText}>WOOD</Text>
-        <Text style={styles.logoSubtext}>Wise</Text>
-      </View>
-
       <ScrollView 
         style={styles.content} 
         showsVerticalScrollIndicator={false} 
@@ -234,93 +208,95 @@ export default function HomeScreen() {
               </Pressable>
             </View>
           ) : (
-            treatments.map((treatment) => (
-              <View key={treatment.id} style={styles.scanCard}>
-                {/* Treatment Image */}
-                <Pressable onPress={() => handleViewTreatment(treatment)}>
-                  {treatment.image ? (
-                    <Image 
-                      source={{ uri: treatment.image }} 
-                      style={styles.scanImage}
-                      resizeMode="cover"
-                    />
-                  ) : (
-                    <View style={styles.iconContainer}>
-                      <Ionicons 
-                        name={getFurnitureIcon(treatment.furnitureType)} 
-                        size={48} 
-                        color="#5D4E37" 
+            <View style={styles.gridContainer}>
+              {treatments.map((treatment) => (
+                <View key={treatment.id} style={styles.gridCard}>
+                  {/* Image */}
+                  <Pressable onPress={() => handleViewTreatment(treatment)}>
+                    {treatment.image ? (
+                      <Image 
+                        source={{ uri: treatment.image }} 
+                        style={styles.gridImage}
+                        resizeMode="cover"
                       />
-                    </View>
-                  )}
-                </Pressable>
-
-                {/* Menu Actions */}
-                <View style={styles.cardActions}>
-                  <Pressable 
-                    style={styles.menuButton}
-                    onPress={() => setActiveMenu(activeMenu === treatment.id ? null : treatment.id)}
-                  >
-                    <Ionicons name="ellipsis-vertical" size={20} color="#2C2C2C" />
+                    ) : (
+                      <View style={styles.gridIconContainer}>
+                        <Ionicons 
+                          name={getFurnitureIcon(treatment.furnitureType)} 
+                          size={32} 
+                          color="#5D4E37" 
+                        />
+                      </View>
+                    )}
                   </Pressable>
 
-                  {activeMenu === treatment.id && (
-                    <View style={styles.menuDropdown}>
-                      <Pressable 
-                        style={styles.menuItem}
-                        onPress={() => handleViewTreatment(treatment)}
-                      >
-                        <Ionicons name="eye-outline" size={18} color="#5D4E37" />
-                        <Text style={styles.menuItemText}>View</Text>
-                      </Pressable>
-                      
-                      <Pressable 
-                        style={styles.menuItem}
-                        onPress={() => handleRename(treatment)}
-                      >
-                        <Ionicons name="create-outline" size={18} color="#5D4E37" />
-                        <Text style={styles.menuItemText}>Rename</Text>
-                      </Pressable>
-                      
-                      <Pressable 
-                        style={styles.menuItem}
-                        onPress={() => handleDelete(treatment.id)}
-                      >
-                        <Ionicons name="trash-outline" size={18} color="#DC3545" />
-                        <Text style={[styles.menuItemText, styles.menuItemDanger]}>Delete</Text>
-                      </Pressable>
-                    </View>
-                  )}
-                </View>
-                
-                {/* Treatment Content */}
-                <Pressable 
-                  style={styles.scanInfo}
-                  onPress={() => handleViewTreatment(treatment)}
-                >
-                  <Text style={styles.scanTitle} numberOfLines={1}>
-                    {treatment.title}
-                  </Text>
-                  
-                  <Text style={styles.scanDate}>
-                    {formatDate(treatment.date)}
-                  </Text>
-                  
-                  <Text style={styles.scanDescription} numberOfLines={2}>
-                    {treatment.description}
-                  </Text>
-                  
-                  <View style={styles.progressContainer}>
-                    <View style={styles.progressBar}>
-                      <View 
-                        style={[styles.progressFill, { width: `${treatment.progress}%` }]} 
-                      />
-                    </View>
-                    <Text style={styles.progressText}>{treatment.progress}% Complete</Text>
+                  {/* Menu Actions */}
+                  <View style={styles.gridCardActions}>
+                    <Pressable 
+                      style={styles.gridMenuButton}
+                      onPress={() => setActiveMenu(activeMenu === treatment.id ? null : treatment.id)}
+                    >
+                      <Ionicons name="ellipsis-vertical" size={18} color="#2C2C2C" />
+                    </Pressable>
+
+                    {activeMenu === treatment.id && (
+                      <View style={styles.gridMenuDropdown}>
+                        <Pressable 
+                          style={styles.menuItem}
+                          onPress={() => handleViewTreatment(treatment)}
+                        >
+                          <Ionicons name="eye-outline" size={16} color="#5D4E37" />
+                          <Text style={styles.menuItemText}>View</Text>
+                        </Pressable>
+                        
+                        <Pressable 
+                          style={styles.menuItem}
+                          onPress={() => handleRename(treatment)}
+                        >
+                          <Ionicons name="create-outline" size={16} color="#5D4E37" />
+                          <Text style={styles.menuItemText}>Rename</Text>
+                        </Pressable>
+                        
+                        <Pressable 
+                          style={styles.menuItem}
+                          onPress={() => handleDelete(treatment.id)}
+                        >
+                          <Ionicons name="trash-outline" size={16} color="#DC3545" />
+                          <Text style={[styles.menuItemText, styles.menuItemDanger]}>Delete</Text>
+                        </Pressable>
+                      </View>
+                    )}
                   </View>
-                </Pressable>
-              </View>
-            ))
+                  
+                  {/* Treatment Content */}
+                  <Pressable 
+                    style={styles.gridInfo}
+                    onPress={() => handleViewTreatment(treatment)}
+                  >
+                    <Text style={styles.gridTitle} numberOfLines={2}>
+                      {treatment.title}
+                    </Text>
+                    
+                    <View style={styles.gridBadge}>
+                      <Text style={styles.gridBadgeText}>{treatment.defectType}</Text>
+                    </View>
+                    
+                    <Text style={styles.gridDate}>
+                      {formatDate(treatment.date)}
+                    </Text>
+                    
+                    <View style={styles.gridProgressContainer}>
+                      <View style={styles.gridProgressBar}>
+                        <View 
+                          style={[styles.gridProgressFill, { width: `${treatment.progress}%` }]} 
+                        />
+                      </View>
+                      <Text style={styles.gridProgressText}>{treatment.progress}%</Text>
+                    </View>
+                  </Pressable>
+                </View>
+              ))}
+            </View>
           )}
         </View>
       </ScrollView>

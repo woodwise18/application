@@ -2,21 +2,58 @@ import { styles } from '@/styles/profile.styles';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { useState, useEffect } from 'react';
+import { Modal, Pressable, Text, View, ActivityIndicator } from 'react-native';
+import { logOut, getUserData, type UserData } from '@/services/auth.service';
+import { auth } from '@/lib/firebase';
 
 export default function ProfileScreen() {
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [userData, setUserData] = useState<UserData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // Listen for auth state changes using COMPAT API
+    const unsubscribe = auth.onAuthStateChanged(async (user: any) => {
+      if (user) {
+        // User is signed in, fetch user data
+        const data = await getUserData(user.uid);
+        setUserData(data);
+      } else {
+        // User is signed out, redirect to login
+        router.replace('/login');
+      }
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   const handleLogout = () => {
     setShowLogoutModal(true);
   };
 
-  const confirmLogout = () => {
+  const confirmLogout = async () => {
     setShowLogoutModal(false);
-    // Navigate to welcome screen
-    router.replace('/');
+    try {
+      await logOut();
+      router.replace('/');
+    } catch (error: any) {
+      console.error('Logout error:', error);
+    }
   };
+
+  if (loading) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <ActivityIndicator size="large" color="#6B5744" />
+        <Text style={{ marginTop: 10, color: '#666' }}>Loading profile...</Text>
+      </View>
+    );
+  }
+
+  const displayName = userData?.displayName || 'User';
+  const email = userData?.email || 'No email';
 
   return (
     <View style={styles.container}>
@@ -33,14 +70,14 @@ export default function ProfileScreen() {
           <Ionicons name="person" size={40} color="#666666" />
         </View>
         <View style={styles.profileInfo}>
-          <Text style={styles.name}>Kendall Jenner</Text>
-          <Text style={styles.email}>kendall@gmail.com</Text>
+          <Text style={styles.name}>{displayName}</Text>
+          <Text style={styles.email}>{email}</Text>
         </View>
       </Pressable>
 
       {/* Menu Items */}
       <View style={styles.menuContainer}>
-        <Pressable style={styles.menuItem}>
+        <Pressable style={styles.menuItem} onPress={() => router.push('/maintenance')}>
           <View style={styles.menuIconContainer}>
             <Ionicons name="calendar-outline" size={24} color="#333333" />
           </View>

@@ -1,0 +1,52 @@
+CRITICAL: Your Firestore Security Rules Need to Be Updated
+==========================================================
+
+The error "Missing or insufficient permissions" means your Firestore database
+is blocking writes from the mobile app.
+
+YOU NEED TO UPDATE YOUR FIRESTORE RULES IN FIREBASE CONSOLE:
+
+1. Go to: https://console.firebase.google.com/
+2. Select your project: woodwise-49648
+3. Click "Firestore Database" in the left menu
+4. Click the "Rules" tab
+5. Replace the rules with this:
+
+---START COPY FROM HERE---
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Users collection - users can read/write their own data
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Treatments collection - users can read/write their own treatments
+    match /treatments/{treatmentId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow write: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
+    }
+    
+    // Deny all other access
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+---END COPY---
+
+6. Click "Publish" to save the rules
+
+IMPORTANT: After updating the rules, try signing up again in the mobile app.
+The signup should now work and create the user document in Firestore.
+
+WHY THIS IS NEEDED:
+- Firebase blocks all writes by default for security
+- These rules allow authenticated users to create their own user documents
+- The mobile app can now write to Firestore after authentication
+- The website already works because it has the same authentication

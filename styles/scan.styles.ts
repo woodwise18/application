@@ -69,35 +69,31 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F5F1E8',
+    backgroundColor: '#5D4E37',
     paddingVertical: 16,
     paddingHorizontal: 24,
     borderRadius: 12,
-    borderWidth: 2,
-    borderColor: '#5D4E37',
     gap: 8,
   },
   uploadButtonText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#2C2C2C',
+    color: '#FFFFFF',
   },
   captureButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F5F1E8',
+    backgroundColor: '#5D4E37',
     paddingVertical: 16,
     paddingHorizontal: 24,
     borderRadius: 12,
-    borderWidth: 2,
-    borderColor: '#5D4E37',
     gap: 8,
   },
   captureButtonText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#2C2C2C',
+    color: '#FFFFFF',
   },
   actionButtons: {
     gap: 12,
@@ -139,6 +135,15 @@ export const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
+  },
+  loadingModalWrapper: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  modalScrollContent: {
+    flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
@@ -272,5 +277,101 @@ export const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     color: '#FFFFFF',
+  },
+  
+  // Details Modal
+  detailsModal: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 24,
+    width: '100%',
+    maxWidth: 400,
+    marginVertical: 20,
+  },
+  
+  // ML Disclaimer
+  mlDisclaimer: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: '#FFF8E7',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 16,
+    gap: 8,
+  },
+  mlDisclaimerText: {
+    flex: 1,
+    fontSize: 12,
+    color: '#666666',
+    lineHeight: 18,
+  },
+  
+  // Mahogany Classification
+  mahoganyInfo: {
+    backgroundColor: '#E8F5E9',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#4CAF50',
+  },
+  nonMahoganyInfo: {
+    backgroundColor: '#FFF3E0',
+    borderColor: '#FF8C00',
+  },
+  mahoganyBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+  },
+  mahoganyBadgeText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#2C2C2C',
+  },
+  confidenceSection: {
+    marginBottom: 12,
+  },
+  confidenceLabel: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  confidenceLabelText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#2C2C2C',
+  },
+  confidenceValue: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#5D4E37',
+  },
+  confidenceBar: {
+    height: 8,
+    backgroundColor: '#E8DCC4',
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  confidenceFill: {
+    height: '100%',
+    backgroundColor: '#5D4E37',
+    borderRadius: 4,
+  },
+  disclaimer: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#E0E0E0',
+  },
+  disclaimerText: {
+    flex: 1,
+    fontSize: 12,
+    color: '#666666',
+    lineHeight: 18,
   },
 });

@@ -1,10 +1,10 @@
-// Firebase configuration and initialization for React Native
-import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
-import { getAuth, initializeAuth, getReactNativePersistence, Auth } from 'firebase/auth';
-import { getFirestore, Firestore } from 'firebase/firestore';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+// Firebase COMPAT mode - the ONLY way that works with Expo Go
+import firebase from 'firebase/compat/app';
+import 'firebase/compat/auth';
+import 'firebase/compat/firestore';
+import 'firebase/compat/storage';
 
-// Firebase configuration - same as website
+// Firebase configuration
 const firebaseConfig = {
   apiKey: "AIzaSyA5vZqIzCKbZB_OpWmJZ5ddhb78hw8LK4I",
   authDomain: "woodwise-49648.firebaseapp.com",
@@ -15,35 +15,12 @@ const firebaseConfig = {
 };
 
 // Initialize Firebase
-let app: FirebaseApp;
-let auth: Auth;
-let db: Firestore;
-
-try {
-  if (!getApps().length) {
-    app = initializeApp(firebaseConfig);
-    // Use React Native persistence with AsyncStorage
-    auth = initializeAuth(app, {
-      persistence: getReactNativePersistence(AsyncStorage)
-    });
-    db = getFirestore(app);
-  } else {
-    app = getApp();
-    auth = getAuth(app);
-    db = getFirestore(app);
-  }
-} catch (error) {
-  console.error('Firebase initialization error:', error);
-  // Fallback initialization
-  app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-  try {
-    auth = getAuth(app);
-  } catch {
-    auth = initializeAuth(app, {
-      persistence: getReactNativePersistence(AsyncStorage)
-    });
-  }
-  db = getFirestore(app);
+if (!firebase.apps.length) {
+  firebase.initializeApp(firebaseConfig);
 }
 
-export { app, auth, db };
+const auth = firebase.auth();
+const db = firebase.firestore();
+const storage = firebase.storage();
+
+export { firebase, auth, db, storage };

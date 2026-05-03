@@ -3,7 +3,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View, Alert, ActivityIndicator } from 'react-native';
+import { signUp } from '@/services/auth.service';
 
 export default function SignUpScreen() {
   const [firstName, setFirstName] = useState('');
@@ -11,10 +12,46 @@ export default function SignUpScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleSignUp = () => {
-    // Navigate to login screen
-    router.replace('/login');
+  const handleSignUp = async () => {
+    // Validation
+    if (!firstName || !lastName || !email || !password || !confirmPassword) {
+      Alert.alert('Error', 'Please fill in all fields');
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      Alert.alert('Error', 'Passwords do not match');
+      return;
+    }
+
+    if (password.length < 6) {
+      Alert.alert('Error', 'Password must be at least 6 characters long');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const displayName = `${firstName} ${lastName}`;
+      await signUp(email, password, displayName);
+      
+      Alert.alert(
+        'Success',
+        'Account created successfully! Please log in.',
+        [
+          {
+            text: 'OK',
+            onPress: () => router.replace('/login')
+          }
+        ]
+      );
+    } catch (error: any) {
+      const errorMessage = error.message || 'An error occurred during signup';
+      Alert.alert('Sign Up Failed', errorMessage);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -80,10 +117,15 @@ export default function SignUpScreen() {
 
       {/* Sign Up Button */}
       <Pressable 
-        style={styles.button} 
+        style={[styles.button, loading && { opacity: 0.7 }]} 
         onPress={handleSignUp}
+        disabled={loading}
       >
-        <Text style={styles.buttonText}>Sign Up</Text>
+        {loading ? (
+          <ActivityIndicator color="#FFFFFF" />
+        ) : (
+          <Text style={styles.buttonText}>Sign Up</Text>
+        )}
       </Pressable>
 
       {/* Login Link */}

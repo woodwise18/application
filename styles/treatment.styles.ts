@@ -22,13 +22,18 @@ export const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
+  headerTitleContainer: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginHorizontal: 16,
+  },
   headerTitle: {
     color: '#FFFFFF',
     fontSize: 18,
     fontWeight: '700',
-    flex: 1,
     textAlign: 'center',
-    marginHorizontal: 16,
   },
   saveButton: {
     padding: 4,
@@ -231,6 +236,17 @@ export const styles = StyleSheet.create({
     flex: 1,
     flexShrink: 1,
   },
+  mainTaskHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: 16,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E8DCC4',
+  },
+  subtasksContainer: {
+    paddingLeft: 36,
+  },
   stepTitle: {
     fontSize: 16,
     fontWeight: '700',
@@ -290,5 +306,69 @@ export const styles = StyleSheet.create({
     fontSize: 16,
     color: '#2C2C2C',
     fontWeight: '600',
+  },
+  
+  // Rename Modal (reusing home styles)
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  modalContent: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 24,
+    width: '100%',
+    maxWidth: 400,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#2C2C2C',
+    marginBottom: 16,
+    textAlign: 'center',
+  },
+  renameInput: {
+    backgroundColor: '#F5F1E8',
+    borderRadius: 12,
+    padding: 16,
+    fontSize: 16,
+    color: '#2C2C2C',
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: '#E8DCC4',
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  modalButton: {
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  modalButtonCancel: {
+    backgroundColor: '#F5F1E8',
+  },
+  modalButtonConfirm: {
+    backgroundColor: '#5D4E37',
+  },
+  modalButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  modalButtonTextCancel: {
+    color: '#2C2C2C',
+  },
+  modalButtonTextConfirm: {
+    color: '#FFFFFF',
   },
 });
