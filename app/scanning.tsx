@@ -6,7 +6,6 @@ import { ActivityIndicator, Text, View } from 'react-native';
 
 export default function ScanningScreen() {
   useEffect(() => {
-    // Simulate AI scanning for 3 seconds, then navigate to results
     const timer = setTimeout(() => {
       router.replace('/scan-result');
     }, 3000);

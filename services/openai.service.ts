@@ -161,6 +161,13 @@ REQUIREMENT 2: Must have VISIBLE DEFECTS (ONLY these 3 types)
 - Mold or mildew (light/moderate/severe)
 - Cracks or splits (light/moderate/severe)
 
+CRITICAL RULE: Return ONLY ONE defect type - the MOST SEVERE one
+- If multiple defects exist, analyze which one causes the MOST DAMAGE to the wood
+- Severity ranking: Severe > Moderate > Light
+- If same severity level, prioritize: Cracks > Mold > Scratches
+- Example: If "light mold" and "severe scratches" exist, return ONLY "Scratches Detected"
+- Example: If "moderate cracks" and "moderate scratches" exist, return ONLY "Cracks Detected"
+
 IMPORTANT: ONLY detect these 3 defect types. Ignore all other issues like:
 - Discoloration
 - Water damage
@@ -176,16 +183,16 @@ Respond in this EXACT JSON format:
   "isWood": true or false,
   "reason": "Brief explanation if not wood",
   "hasDefects": true or false,
-  "defectType": "Primary defect (ONLY: 'Scratches Detected', 'Mold Found', or 'Cracks Detected')",
-  "defectDescription": "Detailed description of what you see",
-  "severity": "Light" or "Moderate" or "Severe",
-  "defects": ["list", "of", "defects", "found"] (ONLY scratches, mold, or cracks)
+  "defectType": "ONLY ONE defect (ONLY: 'Scratches Detected', 'Mold Found', or 'Cracks Detected')",
+  "defectDescription": "Detailed description of ONLY the most severe defect",
+  "severity": "Light" or "Moderate" or "Severe"
 }
 
 IMPORTANT:
 - If isWood is false, only include: isWood, reason
 - If hasDefects is false, only include: isWood, hasDefects, reason: "No cracks, mold, or scratches detected. Your furniture appears to be in good condition."
-- Be ACCURATE: only report cracks, mold, or scratches that you can clearly see
+- Return ONLY the MOST SEVERE defect, not multiple defects
+- Be ACCURATE: only report the single most damaging defect you can clearly see
 - IGNORE all other types of damage`;
 
     try {
@@ -206,7 +213,7 @@ IMPORTANT:
           messages: [
             {
               role: 'system',
-              content: 'You are an expert in wood furniture analysis. Your task is to verify: 1) Image shows wooden furniture, 2) ONLY these 3 defect types are visible: CRACKS, SCRATCHES, or MOLD. You MUST NOT detect any other defect types. Ignore water damage, discoloration, worn finish, peeling, dents, and all other issues. Respond only with JSON.',
+              content: 'You are an expert in wood furniture analysis. Your task is to verify: 1) Image shows wooden furniture, 2) Identify ONLY the SINGLE MOST SEVERE defect from these 3 types: CRACKS, SCRATCHES, or MOLD. If multiple defects exist, return ONLY the one that causes the most damage to the wood. Severity ranking: Severe > Moderate > Light. If same severity, prioritize: Cracks > Mold > Scratches. You MUST NOT detect any other defect types. Ignore water damage, discoloration, worn finish, peeling, dents, and all other issues. Respond only with JSON.',
             },
             {
               role: 'user',
@@ -284,10 +291,14 @@ IMPORTANT:
 
     console.log('🔑 Using OpenAI API key:', this.apiKey.substring(0, 20) + '...');
 
-    const prompt = `Analyze this ${placement} ${furnitureType} made of mahogany wood. Identify ONLY these 3 defect types:
+    const prompt = `Analyze this ${placement} ${furnitureType} made of mahogany wood. Identify ONLY the SINGLE MOST SEVERE defect from these 3 types:
 - Cracks or splits
 - Scratches
 - Mold or mildew
+
+CRITICAL: If multiple defects exist, return treatment for ONLY the MOST SEVERE one.
+Severity ranking: Severe > Moderate > Light
+If same severity, prioritize: Cracks > Mold > Scratches
 
 IGNORE all other issues (discoloration, water damage, worn finish, peeling, dents, etc.)
 
@@ -371,7 +382,7 @@ REMEMBER: Only address cracks, scratches, or mold. Ignore all other defects.`;
           messages: [
             {
               role: 'system',
-              content: 'You are an expert in mahogany wood furniture care and maintenance. Analyze furniture images and provide detailed treatment recommendations. CRITICAL: You MUST ONLY detect and treat these 3 defect types: CRACKS, SCRATCHES, and MOLD. Completely ignore all other issues including water damage, discoloration, worn finish, peeling, dents, warping, or any other defects. If the furniture has issues other than cracks, scratches, or mold, do not mention them. Always assume the furniture is made of mahogany wood.',
+              content: 'You are an expert in mahogany wood furniture care and maintenance. Analyze furniture images and provide detailed treatment recommendations. CRITICAL: You MUST identify ONLY the SINGLE MOST SEVERE defect from these 3 types: CRACKS, SCRATCHES, and MOLD. If multiple defects exist, analyze which causes the most damage and provide treatment for ONLY that one. Severity ranking: Severe > Moderate > Light. If same severity, prioritize: Cracks > Mold > Scratches. Completely ignore all other issues including water damage, discoloration, worn finish, peeling, dents, warping, or any other defects. Always assume the furniture is made of mahogany wood.',
             },
             {
               role: 'user',

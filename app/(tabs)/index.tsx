@@ -1,8 +1,8 @@
 import { styles } from '@/styles/home.styles';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, Text, TextInput, TouchableWithoutFeedback, View } from 'react-native';
 
 // Import Firebase properly (COMPAT API)
@@ -21,6 +21,7 @@ interface SavedTreatment {
   treatmentData: any;
   checkedSteps: any;
   checkedMaterials: any;
+  saved?: boolean;
 }
 
 export default function HomeScreen() {
@@ -38,6 +39,13 @@ export default function HomeScreen() {
   useEffect(() => {
     loadTreatments();
   }, []);
+
+  // Reload treatments when screen comes into focus (to catch renames and saves)
+  useFocusEffect(
+    useCallback(() => {
+      loadTreatments();
+    }, [])
+  );
 
   const loadTreatments = async () => {
     try {
@@ -61,7 +69,11 @@ export default function HomeScreen() {
               
               const loadedTreatments: SavedTreatment[] = [];
               querySnapshot.forEach((doc: any) => {
-                loadedTreatments.push(doc.data() as SavedTreatment);
+                const data = doc.data();
+                // Only show treatments that are NOT hidden from Recent Scans
+                if (!data.hiddenFromRecent) {
+                  loadedTreatments.push(data as SavedTreatment);
+                }
               });
               
               setTreatments(loadedTreatments);
@@ -138,16 +150,43 @@ export default function HomeScreen() {
     if (!currentUserId || !deleteTargetId) return;
     
     try {
-      await db.collection('treatments').doc(deleteTargetId).delete();
-
-      // Update local state
-      const updatedTreatments = treatments.filter((t) => t.id !== deleteTargetId);
-      setTreatments(updatedTreatments);
-      setShowDeleteModal(false);
-      setDeleteTargetId(null);
+      // Find the treatment to check if it's saved
+      const treatment = treatments.find(t => t.id === deleteTargetId);
+      
+      if (treatment && treatment.saved) {
+        // If saved, mark as hidden from Recent Scans but keep in Firestore
+        await db.collection('treatments').doc(deleteTargetId).update({
+          hiddenFromRecent: true
+        });
+        
+        // Update local state - remove from list
+        const updatedTreatments = treatments.filter((t) => t.id !== deleteTargetId);
+        setTreatments(updatedTreatments);
+        
+        setShowDeleteModal(false);
+        setDeleteTargetId(null);
+        
+        Alert.alert(
+          'Removed from Recent Scans',
+          'This treatment is still saved in your Saved Recommendations and Maintenance Schedule.',
+          [{ text: 'OK' }]
+        );
+      } else {
+        // If not saved, delete completely from Firestore
+        await db.collection('treatments').doc(deleteTargetId).delete();
+        
+        // Update local state - remove from list
+        const updatedTreatments = treatments.filter((t) => t.id !== deleteTargetId);
+        setTreatments(updatedTreatments);
+        
+        setShowDeleteModal(false);
+        setDeleteTargetId(null);
+      }
     } catch (error) {
       console.error('Error deleting treatment:', error);
       Alert.alert('Error', 'Failed to delete treatment');
+      setShowDeleteModal(false);
+      setDeleteTargetId(null);
     }
   };
 

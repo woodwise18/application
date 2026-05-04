@@ -3,9 +3,9 @@ import { StyleSheet } from 'react-native';
 export const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FAF9F6',
+    backgroundColor: '#F5F1E8',
     paddingTop: 60,
-    paddingHorizontal: 24,
+    paddingHorizontal: 20,
     paddingBottom: 90,
   },
   header: {
@@ -14,7 +14,7 @@ export const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: '700',
-    color: '#000000',
+    color: '#2C2C2C',
   },
   profileCard: {
     flexDirection: 'row',
@@ -24,18 +24,18 @@ export const styles = StyleSheet.create({
     padding: 20,
     marginBottom: 24,
     borderWidth: 1,
-    borderColor: '#E5E5E5',
+    borderColor: '#E8DCC4',
   },
   avatarContainer: {
     width: 70,
     height: 70,
     borderRadius: 35,
-    backgroundColor: '#E5E5E5',
+    backgroundColor: '#F5F1E8',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 16,
     borderWidth: 2,
-    borderColor: '#D0D0D0',
+    borderColor: '#5D4E37',
   },
   profileInfo: {
     flex: 1,
@@ -43,7 +43,7 @@ export const styles = StyleSheet.create({
   name: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#000000',
+    color: '#2C2C2C',
     marginBottom: 4,
   },
   email: {
@@ -58,9 +58,9 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
-    padding: 20,
+    padding: 18,
     borderWidth: 1,
-    borderColor: '#E5E5E5',
+    borderColor: '#E8DCC4',
   },
   menuIconContainer: {
     width: 40,
@@ -68,11 +68,14 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 16,
+    backgroundColor: '#F5F1E8',
+    borderRadius: 20,
   },
   menuText: {
     fontSize: 16,
     fontWeight: '500',
-    color: '#333333',
+    color: '#2C2C2C',
+    flex: 1,
   },
   logoutButton: {
     flexDirection: 'row',
@@ -81,8 +84,7 @@ export const styles = StyleSheet.create({
     borderRadius: 16,
     paddingVertical: 16,
     paddingHorizontal: 20,
-    borderWidth: 1,
-    borderColor: '#DC3545',
+    marginTop: 8,
   },
   logoutIconContainer: {
     width: 40,
@@ -94,7 +96,7 @@ export const styles = StyleSheet.create({
   },
   logoutText: {
     fontSize: 16,
-    fontWeight: '500',
+    fontWeight: '600',
     color: '#FFFFFF',
   },
   modalOverlay: {

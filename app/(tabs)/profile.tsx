@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState, useEffect } from 'react';
-import { Modal, Pressable, Text, View, ActivityIndicator } from 'react-native';
+import { Modal, Pressable, Text, View, ActivityIndicator, Alert } from 'react-native';
 import { logOut, getUserData, type UserData } from '@/services/auth.service';
 import { auth } from '@/lib/firebase';
 
@@ -13,14 +13,11 @@ export default function ProfileScreen() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Listen for auth state changes using COMPAT API
     const unsubscribe = auth.onAuthStateChanged(async (user: any) => {
       if (user) {
-        // User is signed in, fetch user data
         const data = await getUserData(user.uid);
         setUserData(data);
       } else {
-        // User is signed out, redirect to login
         router.replace('/login');
       }
       setLoading(false);
@@ -39,15 +36,15 @@ export default function ProfileScreen() {
       await logOut();
       router.replace('/');
     } catch (error: any) {
-      console.error('Logout error:', error);
+      Alert.alert('Error', 'Failed to logout. Please try again.');
     }
   };
 
   if (loading) {
     return (
       <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator size="large" color="#6B5744" />
-        <Text style={{ marginTop: 10, color: '#666' }}>Loading profile...</Text>
+        <ActivityIndicator size="large" color="#5D4E37" />
+        <Text style={{ marginTop: 10, color: '#666' }}>Loading...</Text>
       </View>
     );
   }
@@ -64,38 +61,42 @@ export default function ProfileScreen() {
         <Text style={styles.title}>Menu</Text>
       </View>
       
-      {/* Profile Header */}
+      {/* Profile Card - Click to view full profile */}
       <Pressable style={styles.profileCard} onPress={() => router.push('/edit-profile')}>
         <View style={styles.avatarContainer}>
-          <Ionicons name="person" size={40} color="#666666" />
+          <Ionicons name="person" size={40} color="#5D4E37" />
         </View>
         <View style={styles.profileInfo}>
           <Text style={styles.name}>{displayName}</Text>
           <Text style={styles.email}>{email}</Text>
         </View>
+        <Ionicons name="chevron-forward" size={24} color="#999999" />
       </Pressable>
 
       {/* Menu Items */}
       <View style={styles.menuContainer}>
         <Pressable style={styles.menuItem} onPress={() => router.push('/maintenance')}>
           <View style={styles.menuIconContainer}>
-            <Ionicons name="calendar-outline" size={24} color="#333333" />
+            <Ionicons name="calendar-outline" size={24} color="#5D4E37" />
           </View>
           <Text style={styles.menuText}>Maintenance Schedules</Text>
+          <Ionicons name="chevron-forward" size={20} color="#999999" />
         </Pressable>
 
         <Pressable style={styles.menuItem} onPress={() => router.push('/saved-recommendation')}>
           <View style={styles.menuIconContainer}>
-            <Ionicons name="bookmark-outline" size={24} color="#333333" />
+            <Ionicons name="bookmark-outline" size={24} color="#5D4E37" />
           </View>
-          <Text style={styles.menuText}>Saved Recommendation</Text>
+          <Text style={styles.menuText}>Saved Recommendations</Text>
+          <Ionicons name="chevron-forward" size={20} color="#999999" />
         </Pressable>
 
         <Pressable style={styles.menuItem} onPress={() => router.push('/settings')}>
           <View style={styles.menuIconContainer}>
-            <Ionicons name="settings-outline" size={24} color="#333333" />
+            <Ionicons name="settings-outline" size={24} color="#5D4E37" />
           </View>
           <Text style={styles.menuText}>Settings</Text>
+          <Ionicons name="chevron-forward" size={20} color="#999999" />
         </Pressable>
 
         <Pressable style={styles.logoutButton} onPress={handleLogout}>

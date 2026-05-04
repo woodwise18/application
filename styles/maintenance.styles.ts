@@ -73,6 +73,7 @@ export const styles = StyleSheet.create({
   furnitureSection: {
     backgroundColor: '#FFFFFF',
     paddingVertical: 16,
+    paddingLeft: 20,
     borderBottomWidth: 1,
     borderBottomColor: '#E8DCC4',
   },
@@ -451,15 +452,16 @@ export const styles = StyleSheet.create({
   dayModalContent: {
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
-    padding: 20,
     width: '100%',
-    maxHeight: '80%',
+    height: 500,
+    flexDirection: 'column',
   },
   dayModalHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 20,
+    paddingHorizontal: 20,
+    paddingTop: 20,
     paddingBottom: 16,
     borderBottomWidth: 1,
     borderBottomColor: '#E8DCC4',
@@ -472,6 +474,20 @@ export const styles = StyleSheet.create({
   },
   dayModalClose: {
     padding: 4,
+  },
+  dayModalScrollView: {
+    flex: 1,
+    paddingHorizontal: 20,
+  },
+  dayModalScrollContent: {
+    paddingVertical: 16,
+  },
+  dayModalFooter: {
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 20,
+    borderTopWidth: 1,
+    borderTopColor: '#E8DCC4',
   },
   dayEventItem: {
     flexDirection: 'row',

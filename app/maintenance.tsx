@@ -65,6 +65,7 @@ export default function MaintenanceScreen() {
       const querySnapshot = await db
         .collection('treatments')
         .where('userId', '==', userId)
+        .where('saved', '==', true)
         .get();
 
       if (querySnapshot.empty) {
@@ -179,15 +180,17 @@ export default function MaintenanceScreen() {
         return;
       }
 
+      // ONLY load saved treatments (saved: true)
       const querySnapshot = await db
         .collection('treatments')
         .where('userId', '==', userId)
+        .where('saved', '==', true)
         .get();
 
       const furniture: FurnitureItem[] = [];
       const calendarEvents: { [key: string]: CalendarEvent[] } = {};
 
-      console.log(`📦 Found ${querySnapshot.size} treatments`);
+      console.log(`📦 Found ${querySnapshot.size} saved treatments`);
 
       querySnapshot.forEach((doc: any) => {
         const treatment = doc.data();
@@ -340,7 +343,7 @@ export default function MaintenanceScreen() {
       setSelectedFurnitureDetails(furniture);
       setShowDetailsModal(true);
     }
-    setSelectedFurniture(selectedFurniture === furnitureId ? null : furnitureId);
+    // Do NOT filter calendar - removed: setSelectedFurniture(selectedFurniture === furnitureId ? null : furnitureId);
   };
 
   const goToPreviousMonth = () => {
@@ -697,11 +700,8 @@ export default function MaintenanceScreen() {
         animationType="fade"
         onRequestClose={() => setShowDayEventsModal(false)}
       >
-        <Pressable 
-          style={styles.dayModalOverlay}
-          onPress={() => setShowDayEventsModal(false)}
-        >
-          <Pressable style={styles.dayModalContent} onPress={(e) => e.stopPropagation()}>
+        <View style={styles.dayModalOverlay}>
+          <View style={styles.dayModalContent}>
             <View style={styles.dayModalHeader}>
               <Text style={styles.dayModalTitle}>
                 {currentMonth.toLocaleString('default', { month: 'long' })} {selectedDayNumber}, {currentMonth.getFullYear()}
@@ -714,53 +714,107 @@ export default function MaintenanceScreen() {
               </Pressable>
             </View>
 
-            <ScrollView showsVerticalScrollIndicator={false}>
-              {selectedDayEvents.map((event, index) => (
-                <View key={index} style={styles.dayEventItem}>
-                  <View style={styles.dayEventIconContainer}>
-                    <Text style={styles.dayEventIcon}>
-                      {event.type === 'maintenance' ? '🔧' : '🧴'}
+            <ScrollView 
+              showsVerticalScrollIndicator={true}
+              nestedScrollEnabled={true}
+              style={styles.dayModalScrollView}
+              contentContainerStyle={styles.dayModalScrollContent}
+            >
+              {/* Group events by furniture name */}
+              {Object.entries(
+                selectedDayEvents.reduce((acc, event) => {
+                  if (!acc[event.furnitureName]) {
+                    acc[event.furnitureName] = [];
+                  }
+                  acc[event.furnitureName].push(event);
+                  return acc;
+                }, {} as { [key: string]: CalendarEvent[] })
+              ).map(([furnitureName, events], groupIndex) => (
+                <View key={groupIndex}>
+                  {/* Furniture Name Header */}
+                  <View style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 8,
+                    paddingVertical: 12,
+                    paddingHorizontal: 4,
+                    marginTop: groupIndex > 0 ? 16 : 0,
+                  }}>
+                    <Ionicons name="cube-outline" size={18} color="#5D4E37" />
+                    <Text style={{
+                      fontSize: 14,
+                      fontWeight: '700',
+                      color: '#5D4E37',
+                      textTransform: 'uppercase',
+                      letterSpacing: 0.5,
+                    }}>
+                      {furnitureName}
+                    </Text>
+                    <View style={{
+                      flex: 1,
+                      height: 1,
+                      backgroundColor: '#E8DCC4',
+                      marginLeft: 8,
+                    }} />
+                    <Text style={{
+                      fontSize: 12,
+                      fontWeight: '600',
+                      color: '#666666',
+                    }}>
+                      {events.length} {events.length === 1 ? 'task' : 'tasks'}
                     </Text>
                   </View>
-                  <View style={styles.dayEventContent}>
-                    <View style={styles.dayEventHeader}>
-                      <Text style={styles.dayEventFurniture}>{event.furnitureName}</Text>
-                      <View
-                        style={[
-                          styles.dayEventBadge,
-                          event.type === 'maintenance' ? styles.maintenanceBadge : styles.treatmentBadge,
-                        ]}
-                      >
-                        <Text style={styles.dayEventBadgeText}>
-                          {event.type === 'maintenance' ? 'Maintenance' : 'Treatment'}
+
+                  {/* Events for this furniture */}
+                  {events.map((event, index) => (
+                    <View key={index} style={styles.dayEventItem}>
+                      <View style={styles.dayEventIconContainer}>
+                        <Text style={styles.dayEventIcon}>
+                          {event.type === 'maintenance' ? '🔧' : '🧴'}
                         </Text>
+                      </View>
+                      <View style={styles.dayEventContent}>
+                        <View style={styles.dayEventHeader}>
+                          <View
+                            style={[
+                              styles.dayEventBadge,
+                              event.type === 'maintenance' ? styles.maintenanceBadge : styles.treatmentBadge,
+                            ]}
+                          >
+                            <Text style={styles.dayEventBadgeText}>
+                              {event.type === 'maintenance' ? 'Maintenance' : 'Treatment'}
+                            </Text>
+                          </View>
+                        </View>
+                        <Text style={styles.dayEventTitle}>{event.title}</Text>
+                        <Text style={styles.dayEventDescription}>{event.description}</Text>
+                        {event.priority && (
+                          <View style={styles.dayEventPriority}>
+                            <Text style={styles.dayEventPriorityIcon}>
+                              {event.priority === 'high' ? '🔴' : event.priority === 'medium' ? '🟡' : '🟢'}
+                            </Text>
+                            <Text style={styles.dayEventPriorityText}>
+                              {event.priority.charAt(0).toUpperCase() + event.priority.slice(1)} Priority
+                            </Text>
+                          </View>
+                        )}
                       </View>
                     </View>
-                    <Text style={styles.dayEventTitle}>{event.title}</Text>
-                    <Text style={styles.dayEventDescription}>{event.description}</Text>
-                    {event.priority && (
-                      <View style={styles.dayEventPriority}>
-                        <Text style={styles.dayEventPriorityIcon}>
-                          {event.priority === 'high' ? '🔴' : event.priority === 'medium' ? '🟡' : '🟢'}
-                        </Text>
-                        <Text style={styles.dayEventPriorityText}>
-                          {event.priority.charAt(0).toUpperCase() + event.priority.slice(1)} Priority
-                        </Text>
-                      </View>
-                    )}
-                  </View>
+                  ))}
                 </View>
               ))}
             </ScrollView>
 
-            <TouchableOpacity
-              style={styles.dayModalButton}
-              onPress={() => setShowDayEventsModal(false)}
-            >
-              <Text style={styles.dayModalButtonText}>Close</Text>
-            </TouchableOpacity>
-          </Pressable>
-        </Pressable>
+            <View style={styles.dayModalFooter}>
+              <TouchableOpacity
+                style={styles.dayModalButton}
+                onPress={() => setShowDayEventsModal(false)}
+              >
+                <Text style={styles.dayModalButtonText}>Close</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
       </Modal>
     </View>
   );

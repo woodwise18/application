@@ -54,7 +54,7 @@ export const styles = StyleSheet.create({
     marginBottom: 16,
   },
   detailsCard: {
-    backgroundColor: '#FFF8E7',
+    backgroundColor: '#FFFFFF',
     borderRadius: 12,
     padding: 16,
   },

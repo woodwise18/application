@@ -187,8 +187,11 @@ export default function SavedRecommendationScreen() {
         ) : (
           savedTreatments.map((treatment) => (
             <View key={treatment.id} style={styles.treatmentCard}>
-              {/* Image Section */}
-              <Pressable onPress={() => handleViewTreatment(treatment)}>
+              <Pressable 
+                style={styles.cardContent}
+                onPress={() => handleViewTreatment(treatment)}
+              >
+                {/* Left: Image */}
                 {treatment.image ? (
                   <Image 
                     source={{ uri: treatment.image }} 
@@ -197,63 +200,54 @@ export default function SavedRecommendationScreen() {
                   />
                 ) : (
                   <View style={styles.placeholderImage}>
-                    <Ionicons name="image-outline" size={48} color="#CCCCCC" />
+                    <Ionicons 
+                      name={treatment.furnitureType.toLowerCase() === 'chair' ? 'easel-outline' : 'grid-outline'} 
+                      size={32} 
+                      color="#5D4E37" 
+                    />
                   </View>
                 )}
-                <View style={styles.categoryBadge}>
-                  <Text style={styles.categoryBadgeText}>{treatment.defectType}</Text>
-                </View>
-              </Pressable>
 
-              {/* Content Section */}
-              <View style={styles.cardContent}>
-                <View style={styles.cardHeader}>
-                  <Text style={styles.treatmentTitle} numberOfLines={1}>
-                    {treatment.title}
-                  </Text>
-                  <Text style={styles.savedDate}>
-                    {formatDate(treatment.date)}
-                  </Text>
-                </View>
-
-                <Text style={styles.treatmentDescription} numberOfLines={2}>
-                  {treatment.placement} {treatment.furnitureType} - {treatment.description}
-                </Text>
-
-                {/* Progress Section */}
-                <View style={styles.progressSection}>
-                  <View style={styles.progressBar}>
-                    <View 
-                      style={[
-                        styles.progressFill,
-                        getProgressColor(treatment.progress)
-                      ]}
+                {/* Right: Content */}
+                <View style={styles.treatmentInfo}>
+                  <View style={styles.treatmentHeader}>
+                    <Text style={styles.treatmentTitle} numberOfLines={1}>
+                      {treatment.title}
+                    </Text>
+                    <Pressable 
+                      style={styles.removeButton}
+                      onPress={() => handleRemove(treatment.id)}
                     >
-                      <View style={{ width: `${treatment.progress}%` }} />
+                      <Ionicons name="trash-outline" size={20} color="#DC3545" />
+                    </Pressable>
+                  </View>
+
+                  <View style={styles.badgeContainer}>
+                    <View style={styles.badge}>
+                      <Text style={styles.badgeText}>{treatment.defectType}</Text>
                     </View>
                   </View>
-                  <Text style={styles.progressText}>{treatment.progress}% Complete</Text>
-                </View>
 
-                {/* Action Buttons */}
-                <View style={styles.cardFooter}>
-                  <Pressable 
-                    style={styles.removeButton}
-                    onPress={() => handleRemove(treatment.id)}
-                  >
-                    <Ionicons name="trash-outline" size={18} color="#DC3545" />
-                    <Text style={styles.removeButtonText}>Remove</Text>
-                  </Pressable>
+                  <Text style={styles.treatmentDate}>
+                    {formatDate(treatment.date)}
+                  </Text>
 
-                  <Pressable 
-                    style={styles.viewButton}
-                    onPress={() => handleViewTreatment(treatment)}
-                  >
-                    <Ionicons name="eye-outline" size={18} color="#FFFFFF" />
-                    <Text style={styles.viewButtonText}>View Details</Text>
-                  </Pressable>
+                  <View style={styles.progressContainer}>
+                    <View style={styles.progressBar}>
+                      <View 
+                        style={[
+                          styles.progressFill, 
+                          { 
+                            width: `${treatment.progress}%`,
+                            backgroundColor: treatment.progress >= 75 ? '#4CAF50' : treatment.progress >= 50 ? '#FF9800' : '#2196F3'
+                          }
+                        ]} 
+                      />
+                    </View>
+                    <Text style={styles.progressText}>{treatment.progress}%</Text>
+                  </View>
                 </View>
-              </View>
+              </Pressable>
             </View>
           ))
         )}

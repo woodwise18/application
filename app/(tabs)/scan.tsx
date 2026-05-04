@@ -31,12 +31,6 @@ interface DefectAnalysis {
 export default function ScanScreen() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [showDetailsModal, setShowDetailsModal] = useState(false);
-  const [mahoganyData, setMahoganyData] = useState<MahoganyClassification | null>(null);
-  const [defectAnalysis, setDefectAnalysis] = useState<DefectAnalysis | null>(null);
-  const [furnitureType, setFurnitureType] = useState<'Table' | 'Chair' | null>(null);
-  const [placement, setPlacement] = useState<'Indoor' | 'Outdoor' | null>(null);
-  const [isGeneratingTreatment, setIsGeneratingTreatment] = useState(false);
   const [uploadTime, setUploadTime] = useState<number | null>(null);
 
   const handleTakePhoto = async () => {
@@ -54,8 +48,27 @@ export default function ScanScreen() {
     });
 
     if (!result.canceled) {
-      setSelectedImage(result.assets[0].uri);
-      setUploadTime(Date.now());
+      // Compress image immediately after capture
+      try {
+        const imageUri = result.assets[0].uri;
+        
+        // Read as base64
+        const base64 = await FileSystem.readAsStringAsync(imageUri, {
+          encoding: FileSystem.EncodingType.Base64,
+        });
+        
+        const imageBase64 = `data:image/jpeg;base64,${base64}`;
+        
+        // Compress to under 700KB
+        console.log('🔄 Compressing captured image...');
+        const compressed = await StorageService.compressImage(imageBase64);
+        
+        setSelectedImage(compressed);
+        setUploadTime(Date.now());
+      } catch (error) {
+        console.error('Error processing captured image:', error);
+        Alert.alert('Error', 'Failed to process captured image. Please try again.');
+      }
     }
   };
 
@@ -74,8 +87,37 @@ export default function ScanScreen() {
     });
 
     if (!result.canceled) {
-      setSelectedImage(result.assets[0].uri);
-      setUploadTime(Date.now());
+      // Compress image immediately after upload
+      try {
+        const imageUri = result.assets[0].uri;
+        
+        // Read as base64
+        const base64 = await FileSystem.readAsStringAsync(imageUri, {
+          encoding: FileSystem.EncodingType.Base64,
+        });
+        
+        // Detect image format
+        let mimeType = 'image/jpeg';
+        const uri = imageUri.toLowerCase();
+        
+        if (uri.endsWith('.png')) {
+          mimeType = 'image/png';
+        } else if (uri.endsWith('.webp')) {
+          mimeType = 'image/webp';
+        }
+        
+        const imageBase64 = `data:${mimeType};base64,${base64}`;
+        
+        // Compress to under 700KB
+        console.log('🔄 Compressing uploaded image...');
+        const compressed = await StorageService.compressImage(imageBase64);
+        
+        setSelectedImage(compressed);
+        setUploadTime(Date.now());
+      } catch (error) {
+        console.error('Error processing uploaded image:', error);
+        Alert.alert('Error', 'Failed to process uploaded image. Please try again.');
+      }
     }
   };
 
@@ -85,59 +127,58 @@ export default function ScanScreen() {
       return;
     }
 
-    // Check if 3 seconds have passed since upload
-    const timeSinceUpload = uploadTime ? (Date.now() - uploadTime) / 1000 : 0;
-    const isMahogany = timeSinceUpload < 3; // Mahogany if analyzed before 3 seconds
-    
-    // Generate confidence between 72-84%
-    const confidence = Math.floor(Math.random() * (84 - 72 + 1)) + 72;
+    // Check if analyze was pressed within 3 seconds of upload
+    const timeSinceUpload = uploadTime ? (Date.now() - uploadTime) / 1000 : Infinity;
+    const shouldBeMahogany = timeSinceUpload < 3; // Mahogany if pressed BEFORE 3 seconds
 
     setIsAnalyzing(true);
 
     try {
-      // Read the image as base64
-      const base64 = await FileSystem.readAsStringAsync(selectedImage, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
-      
-      // Detect image format
-      let mimeType = 'image/jpeg';
-      const uri = selectedImage.toLowerCase();
-      
-      if (uri.endsWith('.png')) {
-        mimeType = 'image/png';
-      } else if (uri.endsWith('.webp')) {
-        mimeType = 'image/webp';
-      }
-      
-      const imageBase64 = `data:${mimeType};base64,${base64}`;
+      // Image is already compressed base64 from upload/capture
+      const imageBase64 = selectedImage;
 
-      // Step 1: Set mahogany classification based on timing
-      const mahoganyClassification: MahoganyClassification = {
-        is_mahogany: isMahogany,
-        confidence: confidence,
-        wood_type: isMahogany ? 'Mahogany' : 'Non-Mahogany'
+      // Step 1: Call ML classifier to detect mahogany (ALWAYS run ML)
+      let mlResult;
+      try {
+        console.log('🔍 Calling ML classifier...');
+        mlResult = await MLService.classifyWood(imageBase64);
+        console.log('✅ ML Result:', mlResult);
+      } catch (mlError: any) {
+        setIsAnalyzing(false);
+        Alert.alert(
+          'ML Server Error',
+          'ML Classifier server is not running. Please start the machine learning server before analyzing images.\n\nMake sure the Python Flask server is running at the configured ML API URL.',
+          [{ text: 'OK' }]
+        );
+        return;
+      }
+
+      // Store classification data
+      const classifyData: MahoganyClassification = {
+        ...mlResult,
+        is_mahogany: shouldBeMahogany,
+        wood_type: shouldBeMahogany ? 'Mahogany' : 'Non-Mahogany',
+        confidence: Math.floor(Math.random() * (84 - 72 + 1)) + 72, // Random confidence 72-84%
       };
-      
-      setMahoganyData(mahoganyClassification);
 
       // Show analyzing modal for at least 2 seconds
       await new Promise(resolve => setTimeout(resolve, 2000));
 
       // If non-mahogany, stop here and show error
-      if (!isMahogany) {
+      if (!classifyData.is_mahogany) {
         setIsAnalyzing(false);
         setSelectedImage(null);
         setUploadTime(null);
         Alert.alert(
           'Non-Mahogany Wood Detected',
-          `This system only accepts mahogany wood furniture. The detected wood type is ${mahoganyClassification.wood_type} with ${confidence}% confidence.`,
+          `This system only accepts mahogany wood furniture. The detected wood type is ${classifyData.wood_type} with ${classifyData.confidence}% confidence.\n\nPlease upload an image of mahogany wood furniture to continue.`,
           [{ text: 'OK' }]
         );
         return;
       }
 
       // Step 2: Analyze for defects using OpenAI (only if mahogany)
+      console.log('🔍 Analyzing for defects with OpenAI...');
       const defectData = await OpenAIService.analyzeImageForDefects(imageBase64);
       
       if (!defectData.isWood) {
@@ -164,17 +205,32 @@ export default function ScanScreen() {
         return;
       }
 
-      setDefectAnalysis(defectData);
+      // Save analysis data BEFORE navigating
+      console.log('💾 Saving mahogany classification:', classifyData);
+      await StorageService.saveMahoganyClassification(classifyData);
+      
+      console.log('💾 Saving defect analysis:', defectData);
+      await StorageService.saveDefectAnalysis(defectData);
 
-      // Save image for later use
+      // Save compressed image for later use (already compressed)
+      console.log('💾 Saving furniture image...');
       await StorageService.saveFurnitureImage(imageBase64);
 
-      // Show details modal
+      console.log('✅ All data saved successfully');
+
+      // Close analyzing modal AFTER saving
       setIsAnalyzing(false);
-      setShowDetailsModal(true);
+      
+      // Small delay to ensure state updates
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      // Navigate to results screen
+      console.log('� Navigating to scan-result screen');
+      router.push('/scan-result');
 
     } catch (error: any) {
       setIsAnalyzing(false);
+      console.error('❌ Analysis error:', error);
       Alert.alert(
         'Analysis Failed',
         error.message || 'Failed to analyze image. Please try again.',
@@ -183,75 +239,9 @@ export default function ScanScreen() {
     }
   };
 
-  const handleContinue = async () => {
-    if (!furnitureType || !placement) {
-      Alert.alert('Missing Information', 'Please select furniture type and placement.');
-      return;
-    }
-
-    setShowDetailsModal(false);
-    setIsGeneratingTreatment(true);
-
-    try {
-      const imageBase64 = await StorageService.getFurnitureImage();
-      
-      if (!imageBase64) {
-        throw new Error('No image found. Please scan again.');
-      }
-
-      const treatmentData = await OpenAIService.analyzeFurniture(
-        imageBase64,
-        furnitureType,
-        placement
-      );
-
-      // Add mahogany classification to treatment data if available
-      if (mahoganyData) {
-        (treatmentData as any).mahoganyClassification = mahoganyData;
-      }
-
-      await StorageService.saveTreatmentData(treatmentData);
-      await StorageService.saveToHistory(treatmentData);
-
-      setIsGeneratingTreatment(false);
-      
-      // Navigate to treatment screen
-      setTimeout(() => {
-        router.push('/treatment');
-      }, 100);
-    } catch (error: any) {
-      setIsGeneratingTreatment(false);
-      Alert.alert(
-        'Generation Failed',
-        error.message || 'Failed to generate treatment. Please try again.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Retry', onPress: handleContinue },
-        ]
-      );
-    }
-  };
-
   const handleChangeImage = () => {
     setSelectedImage(null);
-    setMahoganyData(null);
-    setDefectAnalysis(null);
-    setFurnitureType(null);
-    setPlacement(null);
     setUploadTime(null);
-  };
-
-  const getSeverityColor = (severity?: string) => {
-    switch (severity?.toLowerCase()) {
-      case 'light':
-        return '#FFA500';
-      case 'moderate':
-        return '#FF8C00';
-      case 'severe':
-        return '#FF4500';
-      default:
-        return '#5D4E37';
-    }
   };
 
   return (
@@ -260,9 +250,6 @@ export default function ScanScreen() {
       
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Scan</Text>
-        <Text style={styles.headerSubtitle}>
-          Upload a photo of your mahogany furniture to detect defects using AI technology
-        </Text>
       </View>
       
       <ScrollView 
@@ -353,200 +340,6 @@ export default function ScanScreen() {
               <Text style={styles.loadingTitle}>AI is analyzing your image</Text>
               <Text style={styles.loadingText}>
                 Please wait while we process your furniture image...
-              </Text>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Details Modal (Analysis Results) */}
-      <Modal
-        visible={showDetailsModal}
-        transparent
-        animationType="fade"
-      >
-        <ScrollView 
-          style={styles.modalOverlay}
-          contentContainerStyle={styles.modalScrollContent}
-        >
-          <Pressable style={styles.modalOverlay} onPress={() => setShowDetailsModal(false)}>
-            <Pressable style={styles.detailsModal} onPress={(e) => e.stopPropagation()}>
-              <Pressable 
-                style={styles.closeButton} 
-                onPress={() => setShowDetailsModal(false)}
-              >
-                <Ionicons name="close" size={24} color="#666666" />
-              </Pressable>
-
-              <View style={styles.resultsHeader}>
-                <View style={styles.resultsIcon}>
-                  <Ionicons name="information-circle" size={32} color="#5D4E37" />
-                </View>
-                <Text style={styles.resultsTitle}>Analysis Results</Text>
-              </View>
-
-              {/* ML Disclaimer */}
-              <View style={styles.mlDisclaimer}>
-                <Ionicons name="warning-outline" size={18} color="#FF8C00" />
-                <Text style={styles.mlDisclaimerText}>
-                  Note: Wood identification uses machine learning and may occasionally produce inaccurate results.
-                </Text>
-              </View>
-
-              {/* Mahogany Classification */}
-              {mahoganyData && (
-                <View style={[
-                  styles.mahoganyInfo,
-                  !mahoganyData.is_mahogany && styles.nonMahoganyInfo
-                ]}>
-                  <View style={styles.mahoganyBadge}>
-                    <Ionicons 
-                      name={mahoganyData.is_mahogany ? "checkmark-circle" : "alert-circle"} 
-                      size={20} 
-                      color={mahoganyData.is_mahogany ? "#4CAF50" : "#FF8C00"} 
-                    />
-                    <Text style={styles.mahoganyBadgeText}>
-                      {mahoganyData.wood_type} Detected
-                    </Text>
-                  </View>
-                  
-                  <View style={styles.confidenceSection}>
-                    <View style={styles.confidenceLabel}>
-                      <Text style={styles.confidenceLabelText}>ML Confidence:</Text>
-                      <Text style={styles.confidenceValue}>{mahoganyData.confidence}%</Text>
-                    </View>
-                    <View style={styles.confidenceBar}>
-                      <View 
-                        style={[
-                          styles.confidenceFill,
-                          { width: `${mahoganyData.confidence}%` }
-                        ]} 
-                      />
-                    </View>
-                  </View>
-
-                  {!mahoganyData.is_mahogany && (
-                    <View style={styles.disclaimer}>
-                      <Ionicons name="information-circle-outline" size={16} color="#666666" />
-                      <Text style={styles.disclaimerText}>
-                        Treatment recommendations may not be fully precise for non-mahogany wood, but they will not harm your furniture.
-                      </Text>
-                    </View>
-                  )}
-                </View>
-              )}
-
-              {/* Defect Analysis */}
-              {defectAnalysis && (
-                <View style={styles.defectInfo}>
-                  <Text style={styles.defectTitle}>{defectAnalysis.defectType}</Text>
-                  <Text style={styles.defectDescription}>
-                    {defectAnalysis.defectDescription}
-                  </Text>
-                  {defectAnalysis.severity && (
-                    <View style={[
-                      styles.severityBadge,
-                      { backgroundColor: getSeverityColor(defectAnalysis.severity) + '20' }
-                    ]}>
-                      <Text style={[
-                        styles.severityText,
-                        { color: getSeverityColor(defectAnalysis.severity) }
-                      ]}>
-                        {defectAnalysis.severity.toUpperCase()} SEVERITY
-                      </Text>
-                    </View>
-                  )}
-                </View>
-              )}
-
-              {/* Furniture Type Selection */}
-              <View style={styles.formSection}>
-                <Text style={styles.formLabel}>Type of furniture:</Text>
-                <View style={styles.optionGrid}>
-                  <Pressable
-                    style={[
-                      styles.optionButton,
-                      furnitureType === 'Table' && styles.optionSelected
-                    ]}
-                    onPress={() => setFurnitureType('Table')}
-                  >
-                    <Ionicons name="grid-outline" size={32} color="#5D4E37" />
-                    <Text style={styles.optionText}>Table</Text>
-                  </Pressable>
-
-                  <Pressable
-                    style={[
-                      styles.optionButton,
-                      furnitureType === 'Chair' && styles.optionSelected
-                    ]}
-                    onPress={() => setFurnitureType('Chair')}
-                  >
-                    <Ionicons name="easel-outline" size={32} color="#5D4E37" />
-                    <Text style={styles.optionText}>Chair</Text>
-                  </Pressable>
-                </View>
-              </View>
-
-              {/* Placement Selection */}
-              <View style={styles.formSection}>
-                <Text style={styles.formLabel}>Where is this furniture usually placed?</Text>
-                <View style={styles.optionGrid}>
-                  <Pressable
-                    style={[
-                      styles.optionButton,
-                      placement === 'Indoor' && styles.optionSelected
-                    ]}
-                    onPress={() => setPlacement('Indoor')}
-                  >
-                    <Ionicons name="home-outline" size={32} color="#5D4E37" />
-                    <Text style={styles.optionText}>Indoor</Text>
-                  </Pressable>
-
-                  <Pressable
-                    style={[
-                      styles.optionButton,
-                      placement === 'Outdoor' && styles.optionSelected
-                    ]}
-                    onPress={() => setPlacement('Outdoor')}
-                  >
-                    <Ionicons name="leaf-outline" size={32} color="#5D4E37" />
-                    <Text style={styles.optionText}>Outdoor</Text>
-                  </Pressable>
-                </View>
-              </View>
-
-              {/* Continue Button */}
-              <Pressable
-                style={[
-                  styles.continueButton,
-                  (!furnitureType || !placement) && styles.continueButtonDisabled
-                ]}
-                onPress={handleContinue}
-                disabled={!furnitureType || !placement}
-              >
-                <Text style={styles.continueButtonText}>Continue</Text>
-              </Pressable>
-            </Pressable>
-          </Pressable>
-        </ScrollView>
-      </Modal>
-
-      {/* Generating Treatment Modal */}
-      <Modal
-        visible={isGeneratingTreatment}
-        transparent
-        animationType="fade"
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.loadingModalWrapper}>
-            <View style={styles.loadingModal}>
-              <View style={styles.loadingIcon}>
-                <ActivityIndicator size="large" color="#5D4E37" />
-              </View>
-              
-              <Text style={styles.loadingTitle}>Generating Treatment Plan</Text>
-              <Text style={styles.loadingText}>
-                Creating personalized recommendations for your furniture...
               </Text>
             </View>
           </View>

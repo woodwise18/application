@@ -25,79 +25,11 @@ export default function TreatmentScreen() {
   const [treatmentId, setTreatmentId] = useState<string>('');
   const [treatmentTitle, setTreatmentTitle] = useState<string>('');
   const [isSaving, setIsSaving] = useState(false);
-  const [isEditingTitle, setIsEditingTitle] = useState(false);
-  const [showRenameModal, setShowRenameModal] = useState(false);
-  const [renameValue, setRenameValue] = useState<string>('');
   const [isSaved, setIsSaved] = useState(false);
 
   useEffect(() => {
     loadTreatmentData();
   }, [existingTreatmentId]);
-
-  // Auto-save to Firebase whenever checkboxes change
-  useEffect(() => {
-    if (!treatmentData || !treatmentId || loading) return;
-    
-    const autoSave = async () => {
-      try {
-        const userId = auth.currentUser?.uid;
-        if (!userId) {
-          console.log("Auto-save skipped: User not authenticated");
-          return;
-        }
-
-        const completedSteps = Object.values(checkedTasks).filter(Boolean).length;
-        const totalSteps = treatmentData.treatmentSteps.reduce(
-          (sum, step) => sum + step.steps.length,
-          0
-        );
-        const progress = totalSteps > 0 ? Math.round((completedSteps / totalSteps) * 100) : 0;
-
-        // Generate notification schedules from treatment data
-        const notificationSchedules = NotificationService.generateNotificationSchedules(treatmentData);
-
-        // Compress image if it's base64 (first time save)
-        let imageToSave = furnitureImage || '';
-        if (furnitureImage && furnitureImage.startsWith('data:image')) {
-          try {
-            const compressed = await StorageService.compressImage(furnitureImage);
-            imageToSave = compressed;
-            setFurnitureImage(compressed); // Update state with compressed version
-          } catch (compressError) {
-            console.error('Failed to compress image:', compressError);
-            imageToSave = ''; // Use empty string if compression fails
-          }
-        }
-
-        const treatmentEntry = {
-          id: treatmentId,
-          userId: userId,
-          title: treatmentTitle,
-          description: treatmentData.defectDescription,
-          image: imageToSave,
-          progress: progress,
-          furnitureType: treatmentData.furnitureType,
-          placement: treatmentData.placement,
-          defectType: treatmentData.defectType,
-          date: new Date().toISOString(),
-          treatmentData: treatmentData,
-          checkedSteps: checkedTasks,
-          checkedMainTasks: checkedMainTasks,
-          checkedMaterials: checkedMaterials,
-          notificationSchedules: notificationSchedules,
-          saved: isSaved,
-        };
-
-        await db.collection('treatments').doc(treatmentId).set(treatmentEntry, { merge: true });
-        console.log("Auto-save successful");
-      } catch (error) {
-        console.error('Error auto-saving treatment:', error);
-      }
-    };
-
-    const timeoutId = setTimeout(autoSave, 500);
-    return () => clearTimeout(timeoutId);
-  }, [checkedTasks, checkedMainTasks, checkedMaterials, treatmentData, treatmentId, treatmentTitle, loading]);
 
   const loadTreatmentData = async () => {
     try {
@@ -221,23 +153,6 @@ export default function TreatmentScreen() {
     }));
   };
 
-  const handleRename = () => {
-    setRenameValue(treatmentTitle);
-    setShowRenameModal(true);
-  };
-
-  const confirmRename = async () => {
-    if (!renameValue.trim()) {
-      setShowRenameModal(false);
-      return;
-    }
-
-    setTreatmentTitle(renameValue);
-    setShowRenameModal(false);
-    
-    // Auto-save will handle the update
-  };
-
   const handleSave = async () => {
     try {
       if (!treatmentData || !treatmentId) return;
@@ -262,16 +177,29 @@ export default function TreatmentScreen() {
       // Generate notification schedules
       const notificationSchedules = NotificationService.generateNotificationSchedules(treatmentData);
 
-      // Compress image if it's base64
-      let imageToSave = furnitureImage || '';
-      if (furnitureImage && furnitureImage.startsWith('data:image')) {
+      // Handle image compression - ALWAYS ensure it's under 700KB
+      let imageToSave = '';
+      if (furnitureImage) {
         try {
-          const compressed = await StorageService.compressImage(furnitureImage);
-          imageToSave = compressed;
-          setFurnitureImage(compressed);
+          if (furnitureImage.startsWith('data:image')) {
+            const base64Data = furnitureImage.split(',')[1] || furnitureImage;
+            const currentSize = (base64Data.length * 3) / 4;
+            
+            if (currentSize > 700000) {
+              const compressed = await StorageService.compressImage(furnitureImage);
+              const compressedData = compressed.split(',')[1] || compressed;
+              const compressedSize = (compressedData.length * 3) / 4;
+              
+              if (compressedSize < 700000 && compressed) {
+                imageToSave = compressed;
+                setFurnitureImage(compressed);
+              }
+            } else {
+              imageToSave = furnitureImage;
+            }
+          }
         } catch (compressError) {
           console.error('Failed to compress image:', compressError);
-          imageToSave = '';
         }
       }
 
@@ -332,15 +260,28 @@ export default function TreatmentScreen() {
       // Generate notification schedules
       const notificationSchedules = NotificationService.generateNotificationSchedules(treatmentData);
 
-      // Compress image if it's base64
-      let imageToSave = furnitureImage || '';
-      if (furnitureImage && furnitureImage.startsWith('data:image')) {
+      // Handle image compression - ALWAYS ensure it's under 700KB
+      let imageToSave = '';
+      if (furnitureImage) {
         try {
-          const compressed = await StorageService.compressImage(furnitureImage);
-          imageToSave = compressed;
+          if (furnitureImage.startsWith('data:image')) {
+            const base64Data = furnitureImage.split(',')[1] || furnitureImage;
+            const currentSize = (base64Data.length * 3) / 4;
+            
+            if (currentSize > 700000) {
+              const compressed = await StorageService.compressImage(furnitureImage);
+              const compressedData = compressed.split(',')[1] || compressed;
+              const compressedSize = (compressedData.length * 3) / 4;
+              
+              if (compressedSize < 700000 && compressed) {
+                imageToSave = compressed;
+              }
+            } else {
+              imageToSave = furnitureImage;
+            }
+          }
         } catch (compressError) {
           console.error('Failed to compress image:', compressError);
-          imageToSave = '';
         }
       }
 
@@ -408,12 +349,11 @@ export default function TreatmentScreen() {
           <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
         </Pressable>
         
-        <Pressable style={styles.headerTitleContainer} onPress={handleRename}>
+        <View style={styles.headerTitleContainer}>
           <Text style={styles.headerTitle} numberOfLines={1}>
             {treatmentTitle}
           </Text>
-          <Ionicons name="create-outline" size={16} color="#FFFFFF" style={{ marginLeft: 6 }} />
-        </Pressable>
+        </View>
         
         <Pressable style={styles.saveButton} onPress={handleSave}>
           <Ionicons 
@@ -603,48 +543,6 @@ export default function TreatmentScreen() {
             <Text style={styles.savingText}>Saving changes...</Text>
           </View>
         </View>
-      </Modal>
-
-      {/* Rename Modal */}
-      <Modal
-        visible={showRenameModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowRenameModal(false)}
-      >
-        <TouchableWithoutFeedback onPress={() => setShowRenameModal(false)}>
-          <View style={styles.modalOverlay}>
-            <TouchableWithoutFeedback>
-              <View style={styles.modalContent}>
-                <Text style={styles.modalTitle}>Rename Treatment</Text>
-                <TextInput
-                  style={styles.renameInput}
-                  value={renameValue}
-                  onChangeText={setRenameValue}
-                  placeholder="Enter new name"
-                  autoFocus
-                />
-                <View style={styles.modalButtons}>
-                  <Pressable 
-                    style={[styles.modalButton, styles.modalButtonCancel]}
-                    onPress={() => {
-                      setShowRenameModal(false);
-                      setRenameValue('');
-                    }}
-                  >
-                    <Text style={[styles.modalButtonText, styles.modalButtonTextCancel]}>Cancel</Text>
-                  </Pressable>
-                  <Pressable 
-                    style={[styles.modalButton, styles.modalButtonConfirm]}
-                    onPress={confirmRename}
-                  >
-                    <Text style={[styles.modalButtonText, styles.modalButtonTextConfirm]}>Save</Text>
-                  </Pressable>
-                </View>
-              </View>
-            </TouchableWithoutFeedback>
-          </View>
-        </TouchableWithoutFeedback>
       </Modal>
     </View>
   );

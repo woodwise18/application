@@ -1,6 +1,6 @@
 // OpenAI Configuration
 // Uses environment variable if available, otherwise falls back to hardcoded key
-export const OPENAI_API_KEY = process.env.EXPO_PUBLIC_OPENAI_API_KEY || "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";
+export const OPENAI_API_KEY = process.env.EXPO_PUBLIC_OPENAI_API_KEY || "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";
 
 // API Configuration
 export const API_CONFIG = {
